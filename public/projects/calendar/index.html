@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Training Calendar</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Climbing and strength training log.">
+<link rel="manifest" href="/projects/calendar/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/projects/calendar/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/projects/calendar/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a month grid is the map; tapping a day opens its detail right below. Colour = what kind of day it was. */
+:root {
+  --bg: #f4f5f8; --card: #ffffff; --fg: #191b22; --muted: #646a78; --line: #dcdfe6; --scrim: rgba(18,20,28,.45);
+  --accent: #3653d4; --on-accent: #ffffff; --bad: #c0362c; --warn: #d9452f; --warn-soft: #fbe1dc; --good: #1f8a5f;
+  --g-climb: #e0703a; --g-strength: #3653d4; --g-fingers: #9a4fc4; --g-cardio: #1f9e74; --g-rest: #c9ccd4;
+  --g-climb-soft: #fbe3d6; --g-strength-soft: #dfe4fa; --g-fingers-soft: #efe1f6; --g-cardio-soft: #d7f0e7; --g-rest-soft: #eceef2;
+  --display: "Manrope", system-ui, sans-serif; --mono: "DM Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111318; --card: #1a1d24; --fg: #e8eaf0; --muted: #969cab; --line: #2c303a; --scrim: rgba(0,0,0,.6);
+  --accent: #8399ff; --on-accent: #0b1030; --bad: #ff8a7f; --warn: #ff7a62; --warn-soft: #43211b; --good: #5fd39b;
+  --g-climb: #f08d58; --g-strength: #7f95ff; --g-fingers: #c084e6; --g-cardio: #43c59a; --g-rest: #4a4f5c;
+  --g-climb-soft: #3d2618; --g-strength-soft: #1f2650; --g-fingers-soft: #33203f; --g-cardio-soft: #12352a; --g-rest-soft: #23262e; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111318; --card: #1a1d24; --fg: #e8eaf0; --muted: #969cab; --line: #2c303a; --scrim: rgba(0,0,0,.6);
+  --accent: #8399ff; --on-accent: #0b1030; --bad: #ff8a7f; --warn: #ff7a62; --warn-soft: #43211b; --good: #5fd39b;
+  --g-climb: #f08d58; --g-strength: #7f95ff; --g-fingers: #c084e6; --g-cardio: #43c59a; --g-rest: #4a4f5c;
+  --g-climb-soft: #3d2618; --g-strength-soft: #1f2650; --g-fingers-soft: #33203f; --g-cardio-soft: #12352a; --g-rest-soft: #23262e; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--display); font-size: 15px; line-height: 1.45; }
+.wrap { grid-template-columns: minmax(0, 1fr); max-width: 760px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 96px; display: grid; gap: 18px; }
+h1 { font-size: 1.6rem; font-weight: 800; margin: 0; letter-spacing: -.01em; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.monthbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.monthbar h2 { margin: 0; font-size: 1.25rem; font-weight: 800; }
+.nav { display: flex; gap: 6px; }
+.nav button { font: inherit; font-weight: 600; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; font-size: 1.1rem; }
+.nav button.today-btn { width: auto; padding: 0 12px; font-size: .85rem; }
+.nav button:disabled { opacity: .35; cursor: default; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 0; }
+.stat b { font-family: var(--mono); font-size: 1.3rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stat span { font-size: .75rem; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.dow { font-size: .72rem; color: var(--muted); text-align: center; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding-bottom: 2px; }
+.cell { font: inherit; color: var(--fg); position: relative; aspect-ratio: 1 / 1.08; min-width: 0; border-radius: 10px; border: 1px solid transparent; background: var(--card); padding: 5px; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; text-align: left; cursor: pointer; overflow: hidden; }
+.cell.blank { background: transparent; cursor: default; }
+.cell .num { font-family: var(--mono); font-size: .8rem; display: flex; justify-content: space-between; align-items: center; gap: 2px; }
+.cell .star { color: var(--g-climb); font-size: .75rem; line-height: 1; }
+.cell .marks { display: flex; gap: 2px; height: 6px; }
+.cell .marks i { flex: 1; border-radius: 2px; }
+.cell .lbl { font-size: .68rem; line-height: 1.15; color: var(--fg); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+@media (max-width: 460px) { .cell .lbl { display: none; } .cell { aspect-ratio: 1; } }
+.cell.is-today { border-color: var(--fg); }
+.cell.sel { box-shadow: 0 0 0 2px var(--accent); }
+.cell.future { opacity: .55; }
+.cell.streak::after { content: "3+"; position: absolute; right: 3px; bottom: 9px; font-family: var(--mono); font-size: .6rem; font-weight: 500; line-height: 1; padding: 1px 3px; border-radius: 3px; background: var(--fg); color: var(--bg); }
+.cell:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { font-size: .8rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.note i { display: inline-block; font-style: normal; font-family: var(--mono); font-size: .6rem; padding: 1px 3px; border-radius: 3px; background: var(--fg); color: var(--bg); }
+.detail { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 14px; }
+.detail h3 { margin: 0; font-size: 1.1rem; font-weight: 800; overflow-wrap: anywhere; min-width: 0; }
+.detail, .entry, .win, .notes { min-width: 0; overflow-wrap: anywhere; }
+.wrap > * { min-width: 0; }
+.detail .dhead { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.detail .date { color: var(--muted); font-size: .88rem; }
+.ehead-r { display: inline-flex; gap: 10px; align-items: baseline; }
+.editbtn { font: inherit; font-size: .85rem; font-weight: 700; background: transparent; border: 1px solid var(--line); color: var(--fg); border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+.entry { display: grid; gap: 8px; }
+.entry + .entry { border-top: 1px solid var(--line); padding-top: 12px; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { font-size: .75rem; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
+.win { background: var(--g-climb-soft); color: var(--fg); border-radius: 8px; padding: 8px 10px; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
+td.n { color: var(--muted); padding-right: 12px; width: 42%; overflow-wrap: anywhere; }
+td.d { font-family: var(--mono); font-size: .84rem; overflow-wrap: anywhere; }
+.notes { margin: 0; color: var(--muted); }
+.emptyday { color: var(--muted); margin: 0; }
+.status { color: var(--muted); text-align: center; padding: 24px; }
+.addbtn { font: inherit; font-weight: 700; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+.addbtn.small { padding: 6px 12px; font-size: .85rem; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+/* Tabs: one segmented control, sticky under the safe area. */
+.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--line); box-shadow: 0 0 0 6px var(--bg); }
+.tab { font: inherit; font-weight: 700; font-size: .9rem; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.panel { display: grid; gap: 18px; min-width: 0; }
+[hidden], .panel[hidden] { display: none !important; }
+/* Lifts */
+.search { font: inherit; font-size: 16px; width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+.search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sec-h { margin: 0; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 800; }
+.exlist { display: grid; gap: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.exrow { font: inherit; color: var(--fg); text-align: left; background: transparent; border: 0; border-top: 1px solid var(--line); padding: 11px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; cursor: pointer; }
+.exrow:first-child { border-top: 0; }
+.exrow .nm { font-weight: 700; overflow-wrap: anywhere; }
+.exrow .top { font-family: var(--mono); font-size: .85rem; text-align: right; display: block; }
+.exrow .meta { grid-column: 1 / -1; font-size: .78rem; color: var(--muted); }
+.exhead { display: grid; gap: 4px; }
+.back { font: inherit; font-weight: 600; justify-self: start; background: transparent; border: 0; color: var(--accent); padding: 4px 0; cursor: pointer; }
+.exhead h2 { margin: 0; font-size: 1.35rem; font-weight: 800; overflow-wrap: anywhere; }
+.lastcard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; }
+.lastcard .when { font-size: .82rem; color: var(--muted); font-weight: 600; }
+.lastcard .sets { font-family: var(--mono); font-size: 1.15rem; overflow-wrap: anywhere; }
+.lastcard .tip { margin: 0; background: var(--g-strength-soft); border-radius: 8px; padding: 8px 10px; font-size: .9rem; }
+.hist { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.hrow { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: 10px; padding: 9px 14px; border-top: 1px solid var(--line); align-items: baseline; }
+.hrow:first-child { border-top: 0; }
+.hrow .dt { font: inherit; font-family: var(--mono); font-size: .8rem; color: var(--accent); background: transparent; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.hrow .v { font-family: var(--mono); font-size: .86rem; overflow-wrap: anywhere; }
+.hrow .v small { display: block; font-family: var(--display); color: var(--muted); font-size: .76rem; }
+.spark { width: 100%; height: auto; display: block; }
+.spark text { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+.chartcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; }
+.chartcard p { margin: 0; font-size: .78rem; color: var(--muted); }
+td.n .exlink { font: inherit; color: var(--muted); background: transparent; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.toCal { font: inherit; font-weight: 600; justify-self: start; background: transparent; border: 0; color: var(--accent); padding: 0; cursor: pointer; }
+/* Benchmarks */
+.bgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .bgrid { grid-template-columns: minmax(0, 1fr); } }
+.bcard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 6px; align-content: start; }
+.bcard.due { border-color: var(--warn); }
+.bcard .k { font-size: .8rem; font-weight: 700; color: var(--muted); }
+.bcard .v { font-size: 1.7rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bcard .v small { font-size: .85rem; color: var(--muted); font-weight: 600; margin-left: 4px; }
+.bcard .s { font-size: .82rem; color: var(--muted); }
+.bcard .delta { font-family: var(--mono); font-size: .8rem; color: var(--good); font-weight: 500; }
+.bcard .duemsg { font-size: .8rem; font-weight: 700; color: var(--warn); }
+.bcard .rec { font: inherit; font-size: .82rem; font-weight: 700; justify-self: start; background: transparent; border: 1px solid var(--line); color: var(--fg); border-radius: 8px; padding: 5px 10px; cursor: pointer; margin-top: 2px; }
+.sends { display: grid; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.srow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.srow:first-child { border-top: 0; }
+.srow .c { font-weight: 700; }
+.srow .g { font-size: 1.2rem; font-weight: 800; text-align: right; }
+.srow .m { grid-column: 1 / -1; font-size: .78rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>Training Calendar</h1><p class="sub" id="sub">Loading your sessions…</p></div>
+    <button class="addbtn" id="add" type="button" hidden>+ Log session</button>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab" role="tab" id="t-calendar" aria-controls="p-calendar" aria-selected="true" type="button">Calendar</button>
+    <button class="tab" role="tab" id="t-lifts" aria-controls="p-lifts" aria-selected="false" type="button" tabindex="-1">Lifts</button>
+    <button class="tab" role="tab" id="t-benchmarks" aria-controls="p-benchmarks" aria-selected="false" type="button" tabindex="-1">Benchmarks</button>
+  </nav>
+  <div class="panel" id="p-calendar" role="tabpanel" aria-labelledby="t-calendar">
+  <div class="legend" id="legend"></div>
+  <section aria-label="Month" style="display:grid;gap:12px">
+    <div class="monthbar">
+      <h2 id="mlabel">&nbsp;</h2>
+      <div class="nav">
+        <button type="button" id="prev" aria-label="Previous month">‹</button>
+        <button type="button" id="todayBtn" class="today-btn">Today</button>
+        <button type="button" id="next" aria-label="Next month">›</button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="grid" id="grid" role="group" aria-labelledby="mlabel"></div>
+    <p class="note" id="streakNote" hidden><i>3+</i>Part of a run of 3 or more climbing days in a row</p>
+  </section>
+  <section class="detail" id="detail" aria-live="polite" tabindex="-1"><p class="status">Pick a day to see what you did.</p></section>
+  </div>
+  <div class="panel" id="p-lifts" role="tabpanel" aria-labelledby="t-lifts" hidden></div>
+  <div class="panel" id="p-benchmarks" role="tabpanel" aria-labelledby="t-benchmarks" hidden></div>
+</div>
+
+<script src="/projects/calendar/fb.js"></script>
+<script src="/projects/calendar/core.js"></script>
+<script src="/projects/calendar/lifts.js"></script>
+<script>
+(function () {
+  var J = window.Journal, h = J.h;
+  var t0 = J.parse(J.today());
+  var L = window.Lifts, SVG = 'http://www.w3.org/2000/svg';
+  var state = { days: [], map: {}, y: t0.getFullYear(), m: t0.getMonth(), sel: J.today(), streak: {}, loaded: false, idx: {}, tab: 'calendar', ex: null, q: '' };
+  var api;
+
+  document.getElementById('legend').appendChild(h('span', null, J.GROUPS.map(function (g) {
+    return h('span', null, h('i', { class: 'sw', style: 'background:var(--g-' + g.key + ')' }), g.label);
+  })));
+  document.getElementById('legend').appendChild(h('span', null, h('span', { style: 'color:var(--g-climb)', text: '★' }), 'Highlight'));
+
+  function gsFor(ds) { var gs = []; ds.forEach(function (d) { J.groupsOf(d.tags).forEach(function (g) { if (gs.indexOf(g) < 0) gs.push(g); }); }); return gs; }
+
+  // Latest month worth showing: a week ahead (the form allows that) or the newest entry, whichever is later.
+  function latest() {
+    var lim = J.addDays(J.today(), 7);
+    if (state.days.length && state.days[0].date > lim) lim = state.days[0].date;
+    return J.parse(lim);
+  }
+  function earliest() { return state.days.length ? J.parse(state.days[state.days.length - 1].date) : t0; }
+
+  function renderMonth() {
+    var y = state.y, m = state.m;
+    document.getElementById('mlabel').textContent = ['January','February','March','April','May','June','July','August','September','October','November','December'][m] + ' ' + y;
+    var e = earliest();
+    document.getElementById('prev').disabled = (y < e.getFullYear() || (y === e.getFullYear() && m <= e.getMonth()));
+    var lt = latest();
+    document.getElementById('next').disabled = (y > lt.getFullYear() || (y === lt.getFullYear() && m >= lt.getMonth()));
+    var grid = document.getElementById('grid'); grid.textContent = '';
+    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function (d) { grid.appendChild(h('div', { class: 'dow', 'aria-hidden': 'true', text: d })); });
+    var first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+    for (var i = 0; i < lead; i++) grid.appendChild(h('div', { class: 'cell blank', 'aria-hidden': 'true' }));
+    var climb = 0, strength = 0, rest = 0, logged = 0, streakSeen = false, today = J.today();
+    for (var d = 1; d <= n; d++) (function (d) {
+      var dt = J.iso(new Date(y, m, d)), ds = state.map[dt] || [], gs = gsFor(ds);
+      if (ds.length) logged++;
+      if (ds.some(J.isClimb)) climb++;
+      if (ds.some(function (x) { return x.tags.indexOf('strength') >= 0; })) strength++;
+      if (gs.indexOf('rest') >= 0) rest++;
+      var main = ds.length ? J.groupOf(ds[0].tags) : null;
+      var win = ds.some(function (x) { return x.win; });
+      var cls = 'cell' + (dt === today ? ' is-today' : '') + (dt === state.sel ? ' sel' : '') + (dt > today ? ' future' : '') + (state.streak[dt] ? ' streak' : '');
+      if (state.streak[dt]) streakSeen = true;
+      var label = J.fmt(dt, { dow: true }) + (ds.length ? ': ' + ds.map(function (x) { return x.title; }).join(', ') : ', nothing logged') + (win ? ', highlight' : '');
+      if (state.streak[dt]) label += ', part of a 3+ day climbing run';
+      var cell = h('button', { type: 'button', class: cls, 'aria-label': label, 'aria-pressed': dt === state.sel ? 'true' : 'false', tabindex: dt === state.sel ? '0' : '-1',
+        style: main ? 'background:var(--g-' + main + '-soft)' : null,
+        onclick: function () { state.sel = dt; renderMonth(); renderDetail(); revealDetail(); } },
+        h('span', { class: 'num' }, String(d), win ? h('span', { class: 'star', 'aria-hidden': 'true', text: '★' }) : null),
+        ds.length ? h('span', { class: 'lbl', text: ds[0].title }) : null,
+        h('span', { class: 'marks' }, gs.map(function (g) { return h('i', { style: 'background:var(--g-' + g + ')' }); })));
+      grid.appendChild(cell);
+    })(d);
+    document.getElementById('streakNote').hidden = !streakSeen;
+    var st = document.getElementById('stats'); st.textContent = '';
+    [[climb, 'climbing days'], [strength, 'strength days'], [rest, 'rest days'], [logged, 'days logged']].forEach(function (p) {
+      st.appendChild(h('div', { class: 'stat' }, h('b', { text: state.loaded && state.days.length ? String(p[0]) : '–' }), h('span', { text: p[1] })));
+    });
+  }
+
+  function entryEl(d) {
+    var e = h('div', { class: 'entry' },
+      h('div', { class: 'dhead' }, h('h3', { text: d.title }), h('span', { class: 'ehead-r' }, d.end ? h('span', { class: 'date', text: J.fmtRange(d) }) : null,
+        api && api.db && d.raw ? h('button', { type: 'button', class: 'editbtn', text: 'Edit', 'aria-label': 'Edit ' + d.title, onclick: function (ev) { J.openAdd(api, { edit: { id: d.id, raw: d.raw }, returnFocus: ev.currentTarget }); } }) : null)),
+      h('div', { class: 'pills' }, d.tags.map(function (t) {
+        var g = J.groupOf([t]); return h('span', { class: 'pill', style: 'background:var(--g-' + g + '-soft);color:var(--fg)', text: J.TAG_LABEL[t] });
+      })));
+    if (d.win) e.appendChild(h('div', { class: 'win', text: '★ ' + d.win }));
+    if (d.items.length) e.appendChild(h('table', null, h('tbody', null, d.items.map(function (it) {
+      var e = L.lookup(state.idx, it.name);
+      var nameEl = e && e.sessions.length ? h('button', { type: 'button', class: 'exlink', text: it.name, 'aria-label': it.name + ': see history', onclick: function () { openExercise(e.key); } }) : it.name;
+      return h('tr', null, h('td', { class: 'n' }, nameEl), h('td', { class: 'd', text: it.detail }));
+    }))));
+    if (d.notes.length) e.appendChild(h('p', { class: 'notes', text: d.notes.join(' · ') }));
+    return e;
+  }
+
+  function renderDetail() {
+    var box = document.getElementById('detail'); box.textContent = '';
+    var dt = state.sel, ds = state.map[dt] || [];
+    box.appendChild(h('div', { class: 'dhead' }, h('span', { class: 'date', text: J.fmt(dt, { dow: true, year: true }) }),
+      api && api.db && dt <= J.addDays(J.today(), 7) ? h('button', { type: 'button', class: 'addbtn small', text: ds.length ? 'Add to this day' : 'Log this day', onclick: function (ev) { J.openAdd(api, { date: dt, returnFocus: ev.currentTarget }); } }) : null));
+    if (state.failed && !state.loaded) { box.appendChild(h('p', { class: 'emptyday', text: state.failed })); return; }
+    if (!state.loaded) { box.appendChild(h('p', { class: 'emptyday', text: 'Loading…' })); return; }
+    if (!ds.length) { box.appendChild(h('p', { class: 'emptyday', text: 'Nothing logged this day.' })); return; }
+    ds.forEach(function (d) { box.appendChild(entryEl(d)); });
+    if (window.innerWidth < 700) box.appendChild(h('button', { type: 'button', class: 'toCal', text: '↑ Back to the month', onclick: function () { var c = document.querySelector('.cell.sel'); if (c) { c.scrollIntoView({ block: 'center', behavior: smooth() }); c.focus({ preventScroll: true }); } } }));
+  }
+  function smooth() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
+  function revealDetail() {
+    if (window.innerWidth >= 700) return;
+    var box = document.getElementById('detail');
+    var r = box.getBoundingClientRect();
+    if (r.top > window.innerHeight * 0.6) box.scrollIntoView({ block: 'start', behavior: smooth() });
+  }
+
+  // ---------- tabs ----------
+  var TABS = ['calendar', 'lifts', 'benchmarks'];
+  function setTab(name, opts) {
+    if (TABS.indexOf(name) < 0) name = 'calendar';
+    state.tab = name;
+    TABS.forEach(function (t) {
+      var on = t === name, b = document.getElementById('t-' + t);
+      b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+      document.getElementById('p-' + t).hidden = !on;
+    });
+    if (!(opts && opts.noHash)) {
+      var want = name === 'calendar' ? '' : '#' + name;
+      if (location.hash !== want) { try { history.replaceState(null, '', want || location.pathname + location.search); } catch (e) { location.hash = want; } }
+    }
+    if (name === 'lifts') renderLifts();
+    if (name === 'benchmarks') renderBench();
+    if (!(opts && opts.keepScroll)) window.scrollTo(0, 0);
+  }
+  TABS.forEach(function (t, i) {
+    var b = document.getElementById('t-' + t);
+    b.addEventListener('click', function () { if (t === 'lifts' && state.tab === 'lifts') state.ex = null; setTab(t); });
+    b.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+      e.preventDefault(); var n = TABS[(i + d + TABS.length) % TABS.length]; setTab(n); document.getElementById('t-' + n).focus();
+    });
+  });
+  window.addEventListener('hashchange', function () { setTab((location.hash || '').slice(1), { noHash: true }); });
+
+  // ---------- lifts ----------
+  function ago(n) { return n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; }
+  function openExercise(key) { state.ex = key; setTab('lifts'); }
+  function exRow(e) {
+    var last = e.sessions[0];
+    return h('button', { type: 'button', class: 'exrow', onclick: function () { state.ex = e.key; renderLifts(); window.scrollTo(0, 0); } },
+      h('span', { class: 'nm', text: e.label }), h('span', { class: 'top', text: last.top ? L.fmtSet(last.top, e.kind) : '' }),
+      h('span', { class: 'meta', text: e.sessions.length + (e.sessions.length === 1 ? ' session' : ' sessions') + ' · last ' + J.fmt(last.date) }));
+  }
+  function renderLifts() {
+    var p = document.getElementById('p-lifts'); p.textContent = '';
+    if (!state.loaded) { p.appendChild(h('p', { class: 'status', text: state.failed || 'Loading…' })); return; }
+    var e = state.ex && state.idx[state.ex];
+    if (e) return renderExercise(p, e);
+    var input = h('input', { class: 'search', id: 'lift-q', type: 'search', placeholder: 'Search an exercise, e.g. leg press', 'aria-label': 'Search exercises', value: state.q, autocomplete: 'off' });
+    var out = h('div', { style: 'display:grid;gap:10px' });
+    function draw() {
+      out.textContent = '';
+      var q = state.q.trim(), res = L.search(state.idx, q);
+      if (!res.length && !q) { out.appendChild(h('p', { class: 'status', text: 'Exercises you log, like \u201cLeg press: 200×10\u201d, show up here with their history.' })); return; }
+      if (!q) {
+        out.appendChild(h('h2', { class: 'sec-h', text: 'Recent' }));
+        out.appendChild(h('div', { class: 'exlist' }, res.slice(0, 8).map(exRow)));
+        var more = res.slice().sort(function (a, b) { return b.sessions.length - a.sessions.length; }).slice(0, 8);
+        out.appendChild(h('h2', { class: 'sec-h', text: 'Most logged' }));
+        out.appendChild(h('div', { class: 'exlist' }, more.map(exRow)));
+        return;
+      }
+      if (!res.length) { out.appendChild(h('p', { class: 'status', text: 'No exercise matches “' + q + '”.' })); return; }
+      out.appendChild(h('div', { class: 'exlist' }, res.slice(0, 30).map(exRow)));
+    }
+    var tmr;
+    input.addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(function () { state.q = input.value; draw(); }, 120); });
+    p.appendChild(input); p.appendChild(out); draw();
+  }
+  function renderExercise(p, e) {
+    var last = e.sessions[0], sug = L.suggest(e, J.today(), J.diffDays);
+    p.appendChild(h('div', { class: 'exhead' },
+      h('button', { type: 'button', class: 'back', text: '← All exercises', onclick: function () { state.ex = null; renderLifts(); } }),
+      h('h2', { text: e.label }),
+      h('span', { class: 'sub', text: e.sessions.length + (e.sessions.length === 1 ? ' session' : ' sessions') + ' since ' + J.fmt(e.sessions[e.sessions.length - 1].date, { year: true }) })));
+    var card = h('section', { class: 'lastcard', 'aria-label': 'Last time' },
+      h('span', { class: 'when', text: 'Last time · ' + J.fmt(last.date, { dow: true }) + ' · ' + ago(J.diffDays(J.today(), last.date)) }),
+      h('span', { class: 'sets', text: last.details.join(' · ') || '–' }));
+    if (sug) card.appendChild(h('p', { class: 'tip', text: sug.text }));
+    if (api && api.db) card.appendChild(h('button', { type: 'button', class: 'addbtn small', style: 'justify-self:start', text: 'Log this exercise', onclick: function (ev) {
+      J.openAdd(api, { body: e.label.replace(/\s*\(.*?\)/, '') + ': ', tags: [e.kind === 'stage' || e.kind === 'bw' ? 'strength' : 'strength'], returnFocus: ev.currentTarget });
+    } }));
+    p.appendChild(card);
+    var pts = e.sessions.filter(function (s) { return s.value != null && s.value > 0; }).slice().reverse();
+    if (pts.length >= 3) p.appendChild(sparkCard(pts, e));
+    var hist = h('section', { class: 'hist', 'aria-label': 'History' });
+    e.sessions.forEach(function (s) {
+      hist.appendChild(h('div', { class: 'hrow' },
+        h('button', { type: 'button', class: 'dt', text: J.fmt(s.date), 'aria-label': 'Open ' + J.fmt(s.date, { year: true }) + ' in the calendar', onclick: function () { goDay(s.date); } }),
+        h('span', { class: 'v', text: s.details.join(' · ') })));
+    });
+    p.appendChild(h('h2', { class: 'sec-h', text: 'Every session' }));
+    p.appendChild(hist);
+  }
+  function svgEl(tag, a) { var el = document.createElementNS(SVG, tag); for (var k in a) { if (k === 'text') el.textContent = a[k]; else el.setAttribute(k, a[k]); } for (var i = 2; i < arguments.length; i++) if (arguments[i]) el.appendChild(arguments[i]); return el; }
+  function sparkCard(pts, e) {
+    var W = 340, H = 130, Lp = 34, R = 10, T = 12, B = 20;
+    var vals = pts.map(function (x) { return x.value; }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var pad = Math.max(5, (hi - lo) * 0.15); lo = Math.max(0, Math.floor((lo - pad) / 5) * 5); hi = Math.ceil((hi + pad) / 5) * 5;
+    var x0 = J.parse(pts[0].date).getTime(), x1 = Math.max(J.parse(pts[pts.length - 1].date).getTime(), x0 + 864e5);
+    function X(d) { return Lp + (J.parse(d).getTime() - x0) / (x1 - x0) * (W - Lp - R); }
+    function Y(v) { return T + (1 - (v - lo) / (hi - lo)) * (H - T - B); }
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'spark', role: 'img', 'aria-label': e.label + ' estimated max over time, from ' + vals[0] + ' to ' + vals[vals.length - 1] + ' lb' });
+    [lo, Math.round((lo + hi) / 2), hi].forEach(function (g) {
+      svg.appendChild(svgEl('line', { x1: Lp, x2: W - R, y1: Y(g), y2: Y(g), stroke: 'var(--line)', 'stroke-width': 1 }));
+      svg.appendChild(svgEl('text', { x: Lp - 6, y: Y(g) + 4, 'text-anchor': 'end', text: (e.kind === 'bw' ? '+' : '') + g }));
+    });
+    svg.appendChild(svgEl('text', { x: Lp, y: H - 4, text: J.fmt(pts[0].date) }));
+    svg.appendChild(svgEl('text', { x: W - R, y: H - 4, 'text-anchor': 'end', text: J.fmt(pts[pts.length - 1].date) }));
+    svg.appendChild(svgEl('path', { d: pts.map(function (q, i) { return (i ? 'L' : 'M') + X(q.date).toFixed(1) + ' ' + Y(q.value).toFixed(1); }).join(' '), fill: 'none', stroke: 'var(--g-strength)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    pts.forEach(function (q, i) {
+      svg.appendChild(svgEl('circle', { cx: X(q.date), cy: Y(q.value), r: i === pts.length - 1 ? 4.5 : 3, fill: i === pts.length - 1 ? 'var(--g-strength)' : 'var(--card)', stroke: 'var(--g-strength)', 'stroke-width': 2 },
+        svgEl('title', { text: J.fmt(q.date, { year: true }) + ': about ' + (e.kind === 'bw' ? '+' : '') + q.value + ' lb max' })));
+    });
+    return h('section', { class: 'chartcard', 'aria-label': 'Trend' }, h('h2', { class: 'sec-h', text: 'Estimated max' }), svg,
+      h('p', { text: 'Estimated one-rep max from each session’s best set' + (e.kind === 'bw' ? ', as weight added to 175 lb bodyweight' : '') + '. Different machines or gyms can make points jump.' }));
+  }
+  function goDay(date) {
+    var d = J.parse(date); state.sel = date; state.y = d.getFullYear(); state.m = d.getMonth();
+    setTab('calendar'); renderMonth(); renderDetail();
+    var box = document.getElementById('detail'); box.scrollIntoView({ block: 'start' }); box.focus({ preventScroll: true });
+  }
+
+  // ---------- benchmarks ----------
+  var RETEST_DAYS = 56;
+  function benchCard(o) {
+    var due = o.lastDate && J.diffDays(J.today(), o.lastDate) > RETEST_DAYS;
+    var c = h('section', { class: 'bcard' + (due ? ' due' : ''), 'aria-label': o.name },
+      h('span', { class: 'k', text: o.name }),
+      h('span', { class: 'v' }, o.value, o.unit ? h('small', { text: o.unit }) : null),
+      o.delta ? h('span', { class: 'delta', text: o.delta }) : null,
+      h('span', { class: 's', text: o.sub }));
+    if (due) c.appendChild(h('span', { class: 'duemsg', text: 'Due for a retest (' + Math.round(J.diffDays(J.today(), o.lastDate) / 7) + ' weeks since)' }));
+    if (o.record && api && api.db) c.appendChild(h('button', { type: 'button', class: 'rec', text: 'Record a test', onclick: function (ev) { J.openAdd(api, { body: o.record, tags: o.tags, title: o.name + ' test', returnFocus: ev.currentTarget }); } }));
+    return c;
+  }
+  function renderBench() {
+    var p = document.getElementById('p-benchmarks'); p.textContent = '';
+    if (!state.loaded) { p.appendChild(h('p', { class: 'status', text: state.failed || 'Loading…' })); return; }
+    var t = J.today(), cards = h('div', { class: 'bgrid' });
+    // Pull-up: tested singles (reps 1) from the pull-up field.
+    var tests = state.days.filter(function (d) { return d.pullup && d.pullup.reps === 1 && d.date <= t; });
+    var pu = L.lookup(state.idx, 'Weighted pull-ups');
+    var estNow = pu && pu.sessions.filter(function (s) { return s.value != null; })[0];
+    if (tests.length) {
+      var best = tests.reduce(function (a, d) { return d.pullup.added > a.pullup.added ? d : a; });
+      var prev = tests.filter(function (d) { return d.date < best.date; })[0];
+      cards.appendChild(benchCard({ name: 'Weighted pull-up max', value: '+' + best.pullup.added, unit: 'lb', lastDate: tests[0].date,
+        delta: prev ? (best.pullup.added - prev.pullup.added >= 0 ? '▲ ' : '▼ ') + Math.abs(best.pullup.added - prev.pullup.added) + ' lb since ' + J.fmt(prev.date) : '',
+        sub: 'Tested ' + J.fmt(best.date) + ' · ' + Math.round((175 + best.pullup.added) / 175 * 100) + '% of bodyweight', record: 'Weighted pull-ups: +', tags: ['strength'] }));
+    } else cards.appendChild(benchCard({ name: 'Weighted pull-up max', value: '–', sub: estNow ? 'Not tested yet. Estimated about +' + estNow.value + ' lb from your sets.' : 'Not tested yet.', record: 'Weighted pull-ups: +', tags: ['strength'] }));
+    // Max hang 20mm / 7s.
+    var mh = state.idx['max-hang-20mm'];
+    if (mh) {
+      var top = null, topDate = null;
+      mh.sessions.forEach(function (s) { s.sets.forEach(function (x) { if (x.added != null && (!top || x.added > top.added)) { top = x; topDate = s.date; } }); });
+      cards.appendChild(benchCard({ name: 'Max hang, 20mm half crimp', value: top ? '+' + top.added : '–', unit: top ? 'lb' : '', lastDate: mh.sessions[0].date,
+        sub: (top ? '7s hang on ' + J.fmt(topDate) + ' · ' + Math.round((175 + top.added) / 175 * 100) + '% of bodyweight' : 'Logged ' + J.fmt(mh.sessions[0].date)), record: 'Max hangs, 20mm, 7s, 2.5 min rest: +', tags: ['fingers'] }));
+    } else cards.appendChild(benchCard({ name: 'Max hang, 20mm half crimp', value: '–', sub: 'Not tested yet.', record: 'Max hangs, 20mm, 7s, 2.5 min rest: +', tags: ['fingers'] }));
+    // Critical force per hand.
+    var cf = { R: null, L: null };
+    state.days.forEach(function (d) { (d.items || []).forEach(function (it) {
+      var q = L.parse(it); if (q.exercise !== 'critical-force' || !q.sets || !q.sets.length) return;
+      var side = q.sets[0].side || (/left/i.test(it.name) ? 'L' : 'R');
+      if (!cf[side] || d.date > cf[side].date) cf[side] = { v: q.sets[0].cf, date: d.date };
+    }); });
+    var cfLast = [cf.R, cf.L].filter(Boolean).map(function (x) { return x.date; }).sort().pop();
+    cards.appendChild(benchCard({ name: 'Critical force (Tendeq)', value: cf.R ? 'R ' + cf.R.v : (cf.L ? 'L ' + cf.L.v : '–'), unit: cf.R || cf.L ? 'lb' : '', lastDate: cfLast,
+      sub: [cf.R ? 'Right ' + J.fmt(cf.R.date) : 'Right not tested', cf.L ? 'Left ' + cf.L.v + ' lb, ' + J.fmt(cf.L.date) : 'Left: no valid test yet'].join(' · '),
+      record: 'Tendeq critical force, right hand: \nTendeq critical force, left hand: ', tags: ['fingers'] }));
+    // Front lever: best stage reached.
+    var fl = state.idx['front-lever'];
+    if (fl) {
+      var bestS = null, bestD = null;
+      fl.sessions.forEach(function (s) { s.sets.forEach(function (x) {
+        var r = (L.STAGE_RANK[x.stage] || 0) * 1000 + (x.secs || 0);
+        if (x.stage && (!bestS || r > (L.STAGE_RANK[bestS.stage] || 0) * 1000 + (bestS.secs || 0))) { bestS = x; bestD = s.date; }
+      }); });
+      cards.appendChild(benchCard({ name: 'Front lever', value: bestS ? L.fmtSet(bestS, 'stage') : '–', lastDate: null,
+        sub: (bestD ? 'Best on ' + J.fmt(bestD) + ' · ' : '') + 'last trained ' + J.fmt(fl.sessions[0].date) }));
+    }
+    p.appendChild(h('h2', { class: 'sec-h', text: 'Strength and fingers' }));
+    p.appendChild(cards);
+    // Hardest sends by category.
+    var CATS = [['boulder-gym', 'Gym boulder'], ['board', 'Board'], ['boulder-outdoor', 'Outdoor boulder'], ['route-gym', 'Gym route'], ['route-outdoor', 'Outdoor route']];
+    var as = L.ascents(state.days), rows = h('div', { class: 'sends' });
+    CATS.forEach(function (c) {
+      var sent = as.filter(function (a) { return a.cat === c[0] && ['send', 'flash', 'onsight'].indexOf(a.style) >= 0 && a.rank >= 0; });
+      var top = sent.reduce(function (a, b) { return !a || b.rank > a.rank || (b.rank === a.rank && b.date > a.date) ? b : a; }, null);
+      var fl2 = sent.filter(function (a) { return a.style !== 'send'; }).reduce(function (a, b) { return !a || b.rank > a.rank ? b : a; }, null);
+      var meta = top ? J.fmt(top.date, { year: true }) + ' · ' + top.title + (top.style !== 'send' ? ' · ' + top.style : top.tries ? ' · ' + top.tries + ' tries' : '') : 'Nothing logged yet';
+      if (fl2 && fl2 !== top) meta += ' · best ' + (fl2.style === 'onsight' ? 'onsight' : 'flash') + ' ' + fl2.grade;
+      rows.appendChild(h('div', { class: 'srow' }, h('span', { class: 'c', text: c[1] }), h('span', { class: 'g', text: top ? top.grade : '–' }), h('span', { class: 'm', text: meta })));
+    });
+    p.appendChild(h('h2', { class: 'sec-h', text: 'Hardest sends' }));
+    p.appendChild(rows);
+    p.appendChild(h('p', { class: 'status', style: 'padding:0;text-align:left;font-size:.8rem', text: 'Strength and finger tests turn orange after 8 weeks, a good retest interval. Sends come from the grades you log, like “V7 in 3 tries” or “5.11a onsight”.' }));
+  }
+
+  function shift(n) {
+    var d = new Date(state.y, state.m + n, 1); state.y = d.getFullYear(); state.m = d.getMonth(); renderMonth();
+  }
+  document.getElementById('prev').addEventListener('click', function () { shift(-1); });
+  document.getElementById('next').addEventListener('click', function () { shift(1); });
+  document.getElementById('todayBtn').addEventListener('click', function () { state.y = t0.getFullYear(); state.m = t0.getMonth(); state.sel = J.today(); renderMonth(); renderDetail(); });
+  document.getElementById('grid').addEventListener('keydown', function (e) {
+    var step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    var next = J.addDays(state.sel, step), e0 = J.iso(earliest()), last = J.iso(t0);
+    if (next < J.iso(new Date(J.parse(e0).getFullYear(), J.parse(e0).getMonth(), 1)) || next > J.iso(new Date(latest().getFullYear(), latest().getMonth() + 1, 0))) return;
+    state.sel = next;
+    var p = J.parse(state.sel); state.y = p.getFullYear(); state.m = p.getMonth();
+    renderMonth(); renderDetail();
+    var s = document.querySelector('.cell.sel'); if (s) s.focus();
+  });
+  document.getElementById('add').addEventListener('click', function (e) { J.openAdd(api, { returnFocus: e.currentTarget }); });
+
+  function onData(days, meta) {
+    state.days = days; state.map = J.byDate(days); state.loaded = true; state.streak = {};
+    J.climbStreaks(state.map).forEach(function (run) { run.forEach(function (x) { state.streak[x] = true; }); });
+    state.idx = L.buildIndex(days);
+    if (state.ex && !state.idx[state.ex]) state.ex = null;
+    var wins = days.filter(function (d) { return d.win; }).length;
+    document.getElementById('sub').textContent = (days.length ? days.length + ' entries · ' + wins + ' highlights' : 'No sessions yet. Log your first one.') + (meta && meta.fromCache ? ' · saved copy' : '');
+    renderMonth(); renderDetail();
+    // Re-render the open tab, but leave an exercise search the person is typing in alone.
+    if (state.tab === 'benchmarks') renderBench();
+    if (state.tab === 'lifts' && !(document.activeElement && document.activeElement.id === 'lift-q')) renderLifts();
+  }
+  function onState(s) {
+    var add = document.getElementById('add');
+    if (s === 'ready') { add.hidden = false; renderDetail(); return; }
+    if (J.STATE_TEXT[s]) document.getElementById('sub').textContent = J.STATE_TEXT[s];
+    if (s === 'nodb' || s === 'revoked-stale') add.hidden = true;
+    if (s === 'nodb' || s === 'error-empty') { state.failed = J.STATE_TEXT[s]; renderDetail(); if (state.tab !== 'calendar') setTab(state.tab, { noHash: true, keepScroll: true }); }
+    if (s === 'revoked-stale') renderDetail();
+  }
+  renderMonth(); renderDetail();
+  setTab((location.hash || '').slice(1), { noHash: true });
+  api = J.start(onData, onState);
+  // For the log form: what was last logged for an exercise, before the form's date.
+  // For the log form's "Repeat a past session": recent multi-exercise sessions, one per title.
+  api.recentSessions = function () {
+    var seen = {}, out = [];
+    state.days.forEach(function (d) {
+      if (out.length >= 4 || d.items.length < 2 || d.date > J.today()) return;
+      var key = d.title.toLowerCase(); if (seen[key]) return; seen[key] = 1;
+      out.push({ title: d.title, date: d.date, tags: d.tags.filter(function (t) { return t !== 'outdoor'; }), count: d.items.length, text: J.toText(d.items, []) });
+    });
+    return out;
+  };
+  api.lastFor = function (name, beforeDate) {
+    var e = L.lookup(state.idx, name); if (!e) return null;
+    var s = e.sessions.filter(function (x) { return !beforeDate || x.date < beforeDate; })[0] || null;
+    return s ? { label: e.label, date: s.date, text: s.details.join(' · ') } : null;
+  };
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', function () {
+  navigator.serviceWorker.register('/projects/calendar/sw.js', { scope: '/projects/calendar/' }).catch(function (e) { console.warn('SW', e); });
+});
+</script>
+</body>
+</html>
