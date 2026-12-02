@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#2a2c33;overscroll-behavior:none;-webkit-user-select:none;user-select:none}canvas{display:block}</style>
+
+<title>Nightlight — Tyler Benson</title></head><body>
+<script type="module">
+import { THREE, paperTexture, buildCard, buildLamp, buildRider, makeInput, makeRide, makeFollow, cardLinks, makeRenderer, hud, run, demoInput, makeTracks } from './common.js';
+const BG = 0x2a2c33;
+const renderer = makeRenderer({ exposure: 1.15 });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 7, 26);
+const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 200);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xffffff, map: paperTexture({ repeat: 70, noise: 14 }), roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+scene.add(new THREE.HemisphereLight(0x9aa3c0, 0x2a2c33, 0.35));
+const moon = new THREE.DirectionalLight(0xb8c4ff, 0.35); moon.castShadow = true;
+moon.shadow.mapSize.set(1024, 1024); Object.assign(moon.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 }); moon.shadow.radius = 8;
+scene.add(moon, moon.target);
+
+const paperMat = (c = 0xfbfaf6) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, map: paperTexture({ repeat: 1, noise: 12 }) });
+const mat = paperMat(), accent = paperMat(0xf1eee8), skin = paperMat();
+
+const card = await buildCard({ width: 2.4 }); scene.add(card);
+const lamp = buildLamp({ mat: paperMat(0xf3f1ec), intensity: 55, angle: 0.72, penumbra: 0.55, bulbGlow: 6 });
+lamp.position.set(1.5, 0, 1.6); lamp.rotation.y = Math.atan2(-1.5, -1.6); scene.add(lamp);
+const spot = lamp.userData.spot; scene.add(spot.target); spot.target.position.set(0, 0, 0);
+// soft halo around the bulb
+const g = document.createElement('canvas'); g.width = g.height = 128; const c = g.getContext('2d');
+const grd = c.createRadialGradient(64, 64, 0, 64, 64, 64); grd.addColorStop(0, 'rgba(255,220,170,.9)'); grd.addColorStop(0.25, 'rgba(255,210,150,.25)'); grd.addColorStop(1, 'rgba(255,200,140,0)');
+c.fillStyle = grd; c.fillRect(0, 0, 128, 128);
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(g), blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+halo.scale.setScalar(1.2); lamp.userData.bulb.add(halo);
+
+const rider = buildRider({ mat, accent, skin }); rider.position.set(0, 0, -7); scene.add(rider);
+// a little bicycle lamp on the handlebars
+const head = new THREE.SpotLight(0xfff1d6, 6, 9, 0.5, 0.8, 1.5); head.position.set(0, 0.75, 0.3); head.target.position.set(0, 0, 3.5);
+rider.add(head, head.target);
+const tracks = makeTracks(scene, { color: 0x1d1e22, opacity: 0.25 });
+const ride = makeRide(rider, { mode: 'tank', bounds: { r: 35 }, obstacles: [{ x: 1.5, z: 1.6, r: 0.15 }] });
+const follow = makeFollow(camera, { mode: 'chase', height: 3.6, dist: 3.6, focus: { pos: new THREE.Vector3(0, 0, 0), radius: 4.5, height: 3.2, dist: 2.1, pull: 0.6, yaw: 0 } });
+const H = hud({ title: 'v · nightlight', sub: 'dusk, one warm lamp, a bike light, chase camera', dark: true });
+const tap = cardLinks(renderer, camera, card);
+const input = demoInput(makeInput(renderer.domElement, { onTap: tap }));
+
+run(renderer, scene, camera, (dt, t) => {
+  const inp = input.read(); if (inp.touched) H.hideHint();
+  ride.update(dt, inp, camera); tracks(rider, ride.heading);
+  moon.position.set(rider.position.x - 3, 8, rider.position.z + 4); moon.target.position.copy(rider.position);
+  spot.intensity = 55 + Math.sin(t * 7) * 0.6 + Math.sin(t * 2.3) * 0.8;
+  follow.update(dt, rider, ride);
+});
+</script></body></html>

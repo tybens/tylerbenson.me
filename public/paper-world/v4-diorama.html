@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#e8e5de;overscroll-behavior:none;-webkit-user-select:none;user-select:none}canvas{display:block}</style>
+
+<title>Diorama — Tyler Benson</title></head><body>
+<script type="module">
+import { THREE, paperTexture, buildCard, buildLamp, buildRider, makeInput, makeRide, makeFollow, cardLinks, makeRenderer, hud, run, demoInput, addOutlines } from './common.js';
+const BG = 0xe8e5de;
+const renderer = makeRenderer({ exposure: 1.05 });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(BG);
+const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 200); camera.userData.size = 4.2; camera.zoom = 1;
+
+const paperMat = (c = 0xfbfaf6, r = 1) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, map: paperTexture({ repeat: r, noise: 12 }) });
+// one floating sheet of thick card stock
+const W = 22, D = 14, T = 0.22;
+const sheet = new THREE.Mesh(new THREE.BoxGeometry(W, T, D), [paperMat(0xeeebe4), paperMat(0xeeebe4), paperMat(0xffffff, 14), paperMat(0xe5e1d9), paperMat(0xeeebe4), paperMat(0xeeebe4)]);
+sheet.position.y = -T / 2; sheet.receiveShadow = true; sheet.castShadow = true; scene.add(sheet);
+// faint centre crease, like an opened book
+const crease = new THREE.Mesh(new THREE.PlaneGeometry(0.05, D), new THREE.MeshBasicMaterial({ color: 0xd9d4ca, transparent: true, opacity: 0.6 }));
+crease.rotation.x = -Math.PI / 2; crease.position.set(-4, 0.003, 0); scene.add(crease);
+const under = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.ShadowMaterial({ opacity: 0.12 }));
+under.rotation.x = -Math.PI / 2; under.position.y = -2.5; under.receiveShadow = true; scene.add(under);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdcd6cb, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-8, 16, -4); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.radius = 5; sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const YAW = -0.6;
+const mat = paperMat(), accent = paperMat(0xf0ede6), skin = paperMat(0xfdfcf9);
+const card = await buildCard({ width: 2.4, standing: true, lean: 0.4 }); card.rotation.y = YAW; card.position.set(1.5, 0, 1.5); scene.add(card);
+const lamp = buildLamp({ mat: paperMat(0xf3f1ec), intensity: 24, angle: 0.85 });
+lamp.position.set(3.2, 0, 2.4); lamp.rotation.y = Math.atan2(-1.7, -0.9); scene.add(lamp);
+const spot = lamp.userData.spot; scene.add(spot.target); spot.target.position.set(1.5, 0.6, 1.5);
+addOutlines(card, { color: 0xd7d2c8, skip: (o) => o === card.userData.faceMesh });
+
+const rider = buildRider({ mat, accent, skin }); rider.position.set(-5, 0, -2.5); rider.rotation.y = 0.8; scene.add(rider);
+const ride = makeRide(rider, { mode: 'screen', bounds: { rect: [-W / 2 + 0.6, -D / 2 + 0.6, W / 2 - 0.6, D / 2 - 0.6] },
+  obstacles: [{ x: 3.2, z: 2.4, r: 0.15 }, { x: 1.5 + Math.cos(YAW) * 0.8, z: 1.5 - Math.sin(YAW) * 0.8, r: 0.35 }, { x: 1.5, z: 1.5, r: 0.35 }, { x: 1.5 - Math.cos(YAW) * 0.8, z: 1.5 + Math.sin(YAW) * 0.8, r: 0.35 }] });
+ride.heading = 0.8;
+const follow = makeFollow(camera, { mode: 'fixed', yaw: YAW, height: 14, dist: 12, look: 1, ortho: { zoom: 1 }, focus: { pos: new THREE.Vector3(1.5, 0.6, 1.5), radius: 5, zoom: 1.75, pull: 0.7, height: 14, dist: 12 } });
+const H = hud({ title: 'iv · diorama', sub: 'a single floating sheet, orthographic, pop-up card' });
+const tap = cardLinks(renderer, camera, card);
+const input = demoInput(makeInput(renderer.domElement, { onTap: tap }));
+
+run(renderer, scene, camera, (dt) => {
+  const inp = input.read(); if (inp.touched) H.hideHint();
+  ride.update(dt, inp, camera);
+  follow.update(dt, rider, ride);
+});
+</script></body></html>

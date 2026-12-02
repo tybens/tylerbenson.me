@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#dfddd7;overscroll-behavior:none;-webkit-user-select:none;user-select:none}canvas{display:block}</style>
+<title>Tyler Benson</title>
+<meta name="description" content="Tyler Benson, software engineer at Kikoff in San Francisco. Ride a tricycle across a paper world to his card, projects and links.">
+<meta name="author" content="Tyler Benson">
+<meta property="og:title" content="Tyler Benson"><meta property="og:site_name" content="tylerbenson.me"><meta property="og:url" content="https://tylerbenson.me">
+<meta property="og:description" content="Software engineer at Kikoff in San Francisco. Ride a tricycle across a paper world to his card, projects and links.">
+<meta property="og:image" content="https://tylerbenson.me/social-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="600">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png"><link rel="apple-touch-icon" href="/apple-icon-180x180.png">
+<meta name="theme-color" content="#dfddd7">
+</head><body>
+<script type="module">
+import { overcast } from './overcast.js';
+import { TRIKES } from './trike.js';
+import { VEHICLES } from './vehicles.js';
+overcast({
+  title: '', riders: [TRIKES.find((r) => r.id === 'muted'), ...VEHICLES], rider: 'muted', picker: false, cycle: true, flip: 'drag', physics: true, chooser: 'index.html?embed', riderKey: 'site-rider', riderScale: 0.5,
+  yaw: 0.55, cardTilt: -0.32, startTurn: 0, startZ: -5.4, controls: 'tank', maxSpeed: 2.4,
+  // lower, closer three-quarter view
+  camera: { mode: 'fixed', height: 4.3, dist: 6.9, fov: 32, fovPortrait: 46 }, portrait: 0.9,
+  // camera holds still over the main area; follows only when the rider nears the edge of the view
+  leash: { x: 0.3, z: -3.4, boxX: 0.62, boxFar: 0.55, boxNear: 0.55 },
+  readStraight: true, readOnlyOn: true, readNearZoom: 0.3, readNearRange: 1.2, readPitch: 1.42, readPitchPortrait: 1.42, readFill: 1.3,
+  ramps: [{ x: 1.15, z: -3.43, yaw: -0.32, len: 1.8, w: 0.95, h: 0.68 }],
+  exposure: 1.8, bg: 0xdfddd7, fog: [9, 32], groundColor: 0xfbf9f5,
+  hemi: 1.0, hemiSky: 0xfffdf8, hemiGround: 0xe6e0d4, sun: 0.6, sunColor: 0xfff6ea, sunOffset: [-6, 11, -2], sunRadius: 12,
+  index: 5, // bottom-left + menu (the card file); ?index=1..4 for the other concepts
+  rack: { x: 2.25, z: 1.5, yaw: 0.2 }, // garment rack just left of the lamp: bump it to change rides
+  lamp: { intensity: 8, height: 2.7, angle: 0.95, penumbra: 1, color: 0xffe2bd, glow: 1.6 },
+});
+</script></body></html>

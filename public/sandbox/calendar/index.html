@@ -6,9 +6,9 @@
 <title>Training Calendar</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="Climbing and strength training log.">
-<link rel="manifest" href="/projects/calendar/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="/projects/calendar/icons/favicon-32.png">
-<link rel="apple-touch-icon" href="/projects/calendar/icons/apple-touch-icon.png">
+<link rel="manifest" href="/sandbox/calendar/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/sandbox/calendar/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/sandbox/calendar/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Training">
@@ -425,9 +425,9 @@ button, .cell { touch-action: manipulation; }
   <div class="panel" id="p-benchmarks" role="tabpanel" aria-labelledby="t-benchmarks" hidden></div>
 </div>
 
-<script src="/projects/calendar/fb.js"></script>
-<script src="/projects/calendar/core.js"></script>
-<script src="/projects/calendar/lifts.js"></script>
+<script src="/sandbox/calendar/fb.js"></script>
+<script src="/sandbox/calendar/core.js"></script>
+<script src="/sandbox/calendar/lifts.js"></script>
 <script>
 (function () {
   var J = window.Journal, h = J.h;
@@ -961,11 +961,11 @@ button, .cell { touch-action: manipulation; }
   };
 })();
 </script>
-<script src="/projects/calendar/lens.js"></script>
+<script src="/sandbox/calendar/lens.js"></script>
 
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', function () {
-  navigator.serviceWorker.register('/projects/calendar/sw.js', { scope: '/projects/calendar/' }).catch(function (e) { console.warn('SW', e); });
+  navigator.serviceWorker.register('/sandbox/calendar/sw.js', { scope: '/sandbox/calendar/' }).catch(function (e) { console.warn('SW', e); });
 });
 </script>
 </body>

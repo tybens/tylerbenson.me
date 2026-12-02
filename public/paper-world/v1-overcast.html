@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#f0eee9;overscroll-behavior:none;-webkit-user-select:none;user-select:none}canvas{display:block}</style>
+
+<title>Overcast — Tyler Benson</title></head><body>
+<script type="module">
+import { THREE, paperTexture, buildCard, buildLamp, buildRider, makeInput, makeRide, makeFollow, cardLinks, makeRenderer, hud, run, demoInput, makeTracks } from './common.js';
+const BG = 0xf0eee9;
+const renderer = makeRenderer({ exposure: 1.05 });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 12, 40);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xffffff, map: paperTexture({ repeat: 70 }), roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe6e1d8, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 }); sun.shadow.radius = 6; sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+
+const paperMat = (c = 0xfbfaf6) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, map: paperTexture({ repeat: 1, noise: 12 }) });
+const mat = paperMat(), accent = paperMat(0xf1eee8), skin = paperMat(0xfcfbf8);
+
+const card = await buildCard({ width: 2.4 }); scene.add(card);
+const lamp = buildLamp({ mat: paperMat(0xf3f1ec), intensity: 26, angle: 0.8 });
+lamp.position.set(1.5, 0, 1.6); lamp.rotation.y = Math.atan2(-1.5, -1.6); scene.add(lamp);
+const spot = lamp.userData.spot; scene.add(spot.target); spot.target.position.set(0, 0, 0);
+
+const rider = buildRider({ mat, accent, skin }); rider.position.set(0, 0, -6); scene.add(rider);
+const tracks = makeTracks(scene, { opacity: 0.12 });
+const ride = makeRide(rider, { mode: 'tank', bounds: { r: 45 }, obstacles: [{ x: 1.5, z: 1.6, r: 0.15 }] });
+const follow = makeFollow(camera, { mode: 'chase', height: 4.6, dist: 3.8, focus: { pos: new THREE.Vector3(0, 0, 0), radius: 4.5, height: 3.4, dist: 2.2, pull: 0.6, yaw: 0 } });
+const H = hud({ title: 'i · overcast', sub: 'soft daylight, chase camera, tank steering' });
+const tap = cardLinks(renderer, camera, card);
+const input = demoInput(makeInput(renderer.domElement, { onTap: tap }));
+
+run(renderer, scene, camera, (dt) => {
+  const inp = input.read(); if (inp.touched) H.hideHint();
+  ride.update(dt, inp, camera); tracks(rider, ride.heading);
+  sun.position.set(rider.position.x - 4, 9, rider.position.z - 2); sun.target.position.copy(rider.position);
+  follow.update(dt, rider, ride);
+});
+</script></body></html>

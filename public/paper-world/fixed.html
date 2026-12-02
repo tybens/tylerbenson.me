@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#efebe4;overscroll-behavior:none;-webkit-user-select:none;user-select:none}canvas{display:block}</style>
+<title>Fixed angle — Tyler Benson</title></head><body>
+<script type="module">
+import { THREE } from './common.js';
+import { overcast } from './overcast.js';
+import { TRIKES } from './trike.js';
+overcast({
+  title: 'round 3 · fixed angle', sub: 'the camera never turns, left and right steer, up pedals',
+  riders: TRIKES, riderKey: 'trike', riderScale: 0.5, yaw: 0.55, startTurn: 0.7, controls: 'tank', maxSpeed: 2.2,
+  camera: { mode: 'fixed', height: 7.2, dist: 7.6, fov: 34 },
+  // softer light: lower exposure, gentle sky fill, diffuse sun shadow, wide warm lamp pool
+  exposure: 1.8, bg: 0xefebe4, fog: [20, 70], groundColor: 0xfbf9f5,
+  hemi: 1.0, hemiSky: 0xfffdf8, hemiGround: 0xe6e0d4, sun: 0.6, sunColor: 0xfff6ea, sunOffset: [-6, 11, -2], sunRadius: 12,
+  lamp: { intensity: 11, height: 2.7, angle: 0.95, penumbra: 1, color: 0xffe2bd, glow: 1.6 },
+});
+</script></body></html>

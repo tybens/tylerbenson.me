@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#f3f1ec;overscroll-behavior:none;-webkit-user-select:none;user-select:none}canvas{display:block}</style>
+<title>Riders — Tyler Benson</title></head><body>
+<script type="module">
+import { THREE, paperTexture, makeRenderer, run } from './common.js';
+import { RIDERS } from './riders.js';
+const BG = 0xf3f1ec;
+const renderer = makeRenderer({ exposure: 1.6 });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 10, 30);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({ color: 0xffffff, map: paperTexture({ repeat: 20 }), roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe4dfd5, 1.05));
+const sun = new THREE.DirectionalLight(0xffffff, 1.0); sun.position.set(-4, 8, -1); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); sun.shadow.radius = 5; sun.shadow.bias = -0.0005;
+scene.add(sun);
+const narrow = innerWidth < innerHeight;
+const riders = RIDERS.map((R, i) => {
+  const r = R.build();
+  const x = narrow ? 0 : (2 - i) * 1.25, z = narrow ? (2 - i) * 1.25 : 0;
+  r.position.set(x, 0, z); scene.add(r); return r;
+});
+if (narrow) { camera.position.set(-4.5, 9, 0); } else { camera.position.set(0, 4.2, -6.6); }
+camera.lookAt(0, 0.35, 0);
+// labels
+const labels = RIDERS.map((R, i) => {
+  const a = document.createElement('a'); a.href = `o1-wide.html?rider=${R.id}`;
+  a.innerHTML = `<div style="font:500 10px Inter;letter-spacing:.16em;text-transform:uppercase;opacity:.6">${i + 1}</div><div style="font:500 20px 'Cormorant Garamond',Georgia,serif">${R.name}</div><div style="font:300 12px/1.4 Inter;opacity:.7;max-width:170px">${R.blurb}</div>`;
+  Object.assign(a.style, { position: 'fixed', transform: 'translate(-50%,0)', textAlign: 'center', color: '#2d2b27', textDecoration: 'none' });
+  document.body.appendChild(a); return a;
+});
+const head = document.createElement('div');
+head.innerHTML = `<div style="font:500 11px Inter;letter-spacing:.16em;text-transform:uppercase;opacity:.6">pick a rider</div><div style="font:italic 16px 'Cormorant Garamond',Georgia,serif;opacity:.75">click one to ride it in the overcast world</div>`;
+Object.assign(head.style, { position: 'fixed', left: '16px', top: '14px', color: '#2d2b27' });
+const back = Object.assign(document.createElement('a'), { href: './', textContent: '← all renditions' });
+Object.assign(back.style, { position: 'fixed', right: '16px', top: '14px', color: 'rgba(50,48,44,.6)', font: '400 12px Inter', textDecoration: 'none' });
+document.body.append(head, back);
+const v = new THREE.Vector3();
+run(renderer, scene, camera, (dt, t) => {
+  riders.forEach((r, i) => {
+    r.userData.update(dt, 1.4, Math.sin(t * 0.8 + i) * 0.3);
+    r.rotation.y = (narrow ? -Math.PI / 2 : Math.PI) - 0.6 + Math.sin(t * 0.4 + i * 0.7) * 0.45;
+    v.copy(r.position); v.y = -0.05; v.project(camera);
+    const l = labels[i];
+    l.style.left = ((v.x + 1) / 2) * innerWidth + 'px'; l.style.top = ((1 - v.y) / 2) * innerHeight + 26 + 'px';
+    if (narrow) { l.style.transform = 'translate(28px,-60%)'; l.style.textAlign = 'left'; }
+  });
+});
+</script></body></html>
