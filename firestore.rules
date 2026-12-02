@@ -1,5 +1,5 @@
 rules_version = '2';
-// Training calendar (/projects/calendar): anyone can view the log; only Tyler's account can change it.
+// Training calendar (/sandbox/calendar): anyone can view the log; only Tyler's account can change it.
 // Everything else in this database is closed.
 service cloud.firestore {
   match /databases/{database}/documents {

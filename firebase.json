@@ -7,10 +7,27 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "redirects": [
+      {
+        "source": "/projects/calendar",
+        "destination": "/sandbox/calendar/",
+        "type": 301
+      },
+      {
+        "source": "/projects/calendar/",
+        "destination": "/sandbox/calendar/",
+        "type": 301
+      },
+      {
+        "source": "/projects/calendar/index.html",
+        "destination": "/sandbox/calendar/",
+        "type": 301
+      }
+    ],
     "rewrites": [
       {
         "source": "**",
-        "destination": "/index.html"
+        "destination": "/app.html"
       }
     ]
   },

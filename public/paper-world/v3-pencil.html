@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#fbfaf7;overscroll-behavior:none;-webkit-user-select:none;user-select:none}canvas{display:block}</style>
+
+<title>Pencil — Tyler Benson</title></head><body>
+<script type="module">
+import { THREE, paperTexture, buildCard, buildLamp, buildRider, makeInput, makeRide, makeFollow, cardLinks, makeRenderer, hud, run, demoInput, addOutlines, makeTracks } from './common.js';
+const BG = 0xfbfaf7;
+const renderer = makeRenderer({ toneMapping: THREE.NoToneMapping });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 14, 34);
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 200);
+
+// three-step toon ramp, all warm whites
+const ramp = new THREE.DataTexture(new Uint8Array([214, 211, 204, 255, 236, 234, 229, 255, 255, 255, 255, 255]), 3, 1);
+ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
+const toon = (c = 0xffffff, extra = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: ramp, map: paperTexture({ repeat: extra.repeat || 1, noise: 8 }) });
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), toon(0xffffff, { repeat: 60 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+
+const mat = toon(), accent = toon(0xf4f2ee), skin = toon();
+const card = await buildCard({ width: 2.4, edgeMat: toon(), cardOpts: { ink: '#33312d' } }); scene.add(card);
+const lamp = buildLamp({ mat: toon(), intensity: 30, angle: 0.7, penumbra: 0.15 });
+lamp.position.set(1.5, 0, 1.5); lamp.rotation.y = Math.atan2(-1.5, -1.5); scene.add(lamp);
+const spot = lamp.userData.spot; scene.add(spot.target); spot.target.position.set(0, 0, 0);
+
+const rider = buildRider({ mat, accent, skin, seg: 12 }); rider.position.set(0, 0, -5); scene.add(rider);
+const ink = { color: 0x4d4a44, angle: 30 };
+addOutlines(rider, ink); addOutlines(lamp, ink); addOutlines(card, { ...ink, skip: (o) => o === card.userData.faceMesh });
+const tracks = makeTracks(scene, { color: 0x5a5650, opacity: 0.35, width: 0.012 });
+const ride = makeRide(rider, { mode: 'screen', bounds: { r: 40 }, obstacles: [{ x: 1.5, z: 1.5, r: 0.15 }] });
+const follow = makeFollow(camera, { mode: 'fixed', height: 8.5, dist: 6.5, focus: { pos: new THREE.Vector3(0, 0, 0), radius: 4.5, height: 5, dist: 3.4, pull: 0.65 } });
+const H = hud({ title: 'iii · pencil', sub: 'ink outlines, toon light, pencilled tyre tracks' });
+const tap = cardLinks(renderer, camera, card);
+const input = demoInput(makeInput(renderer.domElement, { onTap: tap }));
+
+run(renderer, scene, camera, (dt) => {
+  const inp = input.read(); if (inp.touched) H.hideHint();
+  ride.update(dt, inp, camera); tracks(rider, ride.heading);
+  sun.position.set(rider.position.x + 3, 10, rider.position.z - 4); sun.target.position.copy(rider.position);
+  follow.update(dt, rider, ride);
+});
+</script></body></html>

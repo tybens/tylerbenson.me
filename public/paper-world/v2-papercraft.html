@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#f7f5f0;overscroll-behavior:none;-webkit-user-select:none;user-select:none}canvas{display:block}</style>
+
+<title>Papercraft — Tyler Benson</title></head><body>
+<script type="module">
+import { THREE, paperTexture, buildCard, buildLamp, buildRider, makeInput, makeRide, makeFollow, cardLinks, makeRenderer, hud, run, demoInput, addOutlines } from './common.js';
+const BG = 0xf7f5f0;
+const renderer = makeRenderer({ toneMapping: THREE.NoToneMapping });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(BG); scene.fog = new THREE.Fog(BG, 16, 42);
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0xffffff, map: paperTexture({ repeat: 60 }) }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe9e5dc, 1.9));
+const sun = new THREE.DirectionalLight(0xfffaf0, 1.4); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); sun.shadow.bias = -0.0006;
+scene.add(sun, sun.target);
+
+const paperMat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, map: paperTexture({ repeat: 1, noise: 14 }) });
+const mat = paperMat(0xfdfcf9), accent = paperMat(0xf2efe8), skin = paperMat(0xfffefb);
+
+const card = await buildCard({ width: 2.3, standing: true, lean: 0.55, edgeMat: paperMat(0xf6f4ef) });
+card.position.set(0, 0, 0); scene.add(card);
+const lamp = buildLamp({ mat: paperMat(0xf4f2ed), seg: 6, intensity: 22, angle: 0.9 });
+lamp.position.set(1.6, 0, 1.4); lamp.rotation.y = Math.atan2(-1.6, -1.4); scene.add(lamp);
+const spot = lamp.userData.spot; scene.add(spot.target); spot.target.position.set(0, 0.6, 0);
+
+const rider = buildRider({ mat, accent, skin, seg: 7 }); rider.position.set(-2, 0, -5); rider.rotation.y = 0.4; scene.add(rider);
+const outline = { color: 0xcfc9bd, angle: 28 };
+addOutlines(rider, outline); addOutlines(lamp, outline); addOutlines(card, { ...outline, skip: (o) => o === card.userData.faceMesh });
+const ride = makeRide(rider, { mode: 'screen', bounds: { r: 45 }, obstacles: [{ x: 1.6, z: 1.4, r: 0.15 }, { x: -0.8, z: 0.2, r: 0.35 }, { x: 0, z: 0.2, r: 0.35 }, { x: 0.8, z: 0.2, r: 0.35 }] });
+ride.heading = 0.4;
+const follow = makeFollow(camera, { mode: 'fixed', height: 9.5, dist: 7.5, focus: { pos: new THREE.Vector3(0, 0.6, 0), radius: 5, height: 5.6, dist: 5.2, pull: 0.55 } });
+const H = hud({ title: 'ii · papercraft', sub: 'folded low-poly, fixed camera, card on an easel' });
+const tap = cardLinks(renderer, camera, card);
+const input = demoInput(makeInput(renderer.domElement, { onTap: tap }));
+
+run(renderer, scene, camera, (dt) => {
+  const inp = input.read(); if (inp.touched) H.hideHint();
+  ride.update(dt, inp, camera);
+  sun.position.set(rider.position.x - 5, 10, rider.position.z - 3); sun.target.position.copy(rider.position);
+  follow.update(dt, rider, ride);
+});
+</script></body></html>
