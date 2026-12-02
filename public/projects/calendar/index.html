@@ -148,18 +148,66 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
 .srow .c { font-weight: 700; }
 .srow .g { font-size: 1.2rem; font-weight: 800; text-align: right; }
 .srow .m { grid-column: 1 / -1; font-size: .78rem; color: var(--muted); }
+
+/* ---------- App shell: phones, and whenever launched from the home screen ----------
+   Bottom tab bar with icons, sticky compact header with a round + button, press feedback,
+   and none of the browser-y behaviour (tap flash, double-tap zoom, rubber-band, text selection on controls). */
+.tab .ti { display: none; }
+#add .add-ic { display: none; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+button, .cell { touch-action: manipulation; }
+@media (max-width: 700px), (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+  html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 76px); }
+  button, .cell, .tab, .legend, .dow, .stat { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .wrap { padding-top: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); gap: 16px; }
+
+  header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 15; flex-wrap: nowrap; align-items: center;
+    margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 10px max(16px, env(safe-area-inset-left, 0px));
+    background: var(--bg); background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+  .top-t { min-width: 0; }
+  header.top h1 { font-size: 1.35rem; line-height: 1.2; }
+  header.top .sub { font-size: .78rem; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #add { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 40%, transparent); }
+  #add[hidden] { display: none !important; }
+  #add .add-ic { display: block; font-size: 1.7rem; font-weight: 600; line-height: 1; margin-top: -2px; }
+  #add .add-tx { display: none; }
+
+  .tabs { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 20; border-radius: 0; gap: 0;
+    padding: 6px max(8px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--card); background: color-mix(in srgb, var(--card) 86%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
+    border-top: 1px solid var(--line); box-shadow: none; }
+  .tab { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 50px; border-radius: 12px; font-size: .68rem; font-weight: 700; letter-spacing: .01em; color: var(--muted); }
+  .tab .ti { display: block; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tab .ti .tf { fill: currentColor; stroke: none; }
+  .tab[aria-selected="true"] { background: transparent; box-shadow: none; color: var(--accent); }
+  .tab[aria-selected="true"] .ti { stroke-width: 2.2; }
+
+  /* Press feedback instead of hover. */
+  button { transition: transform .12s ease, opacity .12s ease; }
+  button:active:not(:disabled) { transform: scale(.96); opacity: .85; }
+  .tab:active { transform: scale(.92); }
+  .cell:active { transform: scale(.93); }
+
+  /* Comfortable touch targets. */
+  .nav button { width: 44px; height: 44px; }
+  .nav button.today-btn { width: auto; }
+  .detail { border-radius: 16px; }
+  #signout { padding-bottom: 8px; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div><h1>Training Calendar</h1><p class="sub" id="sub">Loading your sessions…</p></div>
-    <button class="addbtn" id="add" type="button" hidden>+ Log session</button>
+    <div class="top-t"><h1>Training Calendar</h1><p class="sub" id="sub">Loading your sessions…</p></div>
+    <button class="addbtn" id="add" type="button" aria-label="Log session" hidden><span class="add-ic" aria-hidden="true">+</span><span class="add-tx"> Log session</span></button>
   </header>
   <nav class="tabs" role="tablist" aria-label="Views">
-    <button class="tab" role="tab" id="t-calendar" aria-controls="p-calendar" aria-selected="true" type="button">Calendar</button>
-    <button class="tab" role="tab" id="t-lifts" aria-controls="p-lifts" aria-selected="false" type="button" tabindex="-1">Lifts</button>
-    <button class="tab" role="tab" id="t-benchmarks" aria-controls="p-benchmarks" aria-selected="false" type="button" tabindex="-1">Benchmarks</button>
+    <button class="tab" role="tab" id="t-calendar" aria-controls="p-calendar" aria-selected="true" type="button"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect class="tf" x="7" y="13" width="3" height="3" rx=".8"/></svg><span>Calendar</span></button>
+    <button class="tab" role="tab" id="t-lifts" aria-controls="p-lifts" aria-selected="false" type="button" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>Lifts</span></button>
+    <button class="tab" role="tab" id="t-benchmarks" aria-controls="p-benchmarks" aria-selected="false" type="button" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z"/></svg><span>Benchmarks</span></button>
   </nav>
   <div class="panel" id="p-calendar" role="tabpanel" aria-labelledby="t-calendar">
   <div class="legend" id="legend"></div>
