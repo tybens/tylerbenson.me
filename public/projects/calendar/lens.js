@@ -1,4 +1,4 @@
-/* Lens glass for the floating tab bar and + button (opt-in: "Glass: Lens" at the bottom of the page).
+/* Lens glass for the floating tab bar and + button (always on for the phone layout; the CSS glass is the fallback).
    Safari can't bend what's behind an element (backdrop-filter has no displacement there), so each control
    gets a live copy of the page placed exactly under it and bends that instead:
    - core: the page magnified ~6% about the control's centre, softly frosted and colour-boosted;
@@ -9,14 +9,11 @@
    are inert and hidden from assistive tech, follow scrolling every frame, and are re-copied shortly after
    the page changes. */
 (function () {
-  var KEY = 'cal-glass';
   var MQ = window.matchMedia('(max-width: 700px), (display-mode: standalone)');
   var wrap = document.querySelector('.wrap');
   if (!wrap || !document.body.animate) return;
 
-  function getPref() { try { return localStorage.getItem(KEY) || 'standard'; } catch (e) { return 'standard'; } }
-  function setPref(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-  var m = /[?&]glass=(lens|standard)/.exec(location.search); if (m) setPref(m[1]);
+  try { localStorage.removeItem('cal-glass'); } catch (e) {}
 
   var css = document.createElement('style');
   css.textContent =
@@ -32,25 +29,9 @@
     // The lenses sit just under the controls; anything that makes .wrap its own layer (an opacity fade) would lift the page above them.
     'html.lens-on .wrap:not(.lens-copy){animation:none!important;opacity:1!important;transform:none!important}' +
     'html.lens-on .tabs,html.lens-on #add{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:transparent!important}' +
-    '#glassPick{margin:4px 0 0;display:flex;justify-content:center;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}' +
-    '#glassPick .seg{display:inline-flex;padding:2px;border-radius:999px;background:color-mix(in srgb,var(--muted) 16%,transparent)}' +
-    '#glassPick button{font:inherit;font-weight:600;border:0;background:transparent;color:var(--muted);padding:5px 12px;border-radius:999px;cursor:pointer}' +
-    '#glassPick button[aria-pressed="true"]{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}' +
-    '@media (min-width:701px){#glassPick{display:none}}' +
     '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lens-veil:not(.tint){background:linear-gradient(180deg,rgba(28,28,30,.12),rgba(28,28,30,.3))}}' +
     ':root[data-theme="dark"] .lens-veil:not(.tint){background:linear-gradient(180deg,rgba(28,28,30,.12),rgba(28,28,30,.3))}';
   document.head.appendChild(css);
-
-  // ---- the switch ----
-  var pick = document.createElement('p'); pick.id = 'glassPick';
-  pick.appendChild(document.createTextNode('Glass'));
-  var seg = document.createElement('span'); seg.className = 'seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Glass style');
-  [['standard', 'Standard'], ['lens', 'Lens']].forEach(function (o) {
-    var b = document.createElement('button'); b.type = 'button'; b.textContent = o[1]; b.dataset.v = o[0];
-    b.onclick = function () { setPref(o[0]); apply(); };
-    seg.appendChild(b);
-  });
-  pick.appendChild(seg);
 
   // ---- lenses ----
   var lenses = [], raf = 0, mo = null, recopyT = 0, lastRecopy = 0, maskCache = {};
@@ -74,7 +55,7 @@
   function makeCopy() {
     var c = wrap.cloneNode(true);
     // Floating things don't belong in the reflection: the controls themselves, the day sheet, the switch.
-    c.querySelectorAll('.tabs, #add, #detail, #glassPick').forEach(function (n) { n.remove(); });
+    c.querySelectorAll('.tabs, #add, #detail').forEach(function (n) { n.remove(); });
     c.classList.add('lens-copy'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
     c.style.width = wrap.offsetWidth + 'px';
     return c;
@@ -138,7 +119,7 @@
     for (var i = 0; i < list.length; i++) {
       var t = list[i].target; if (t.nodeType !== 1) t = t.parentNode;
       // Ignore the tab bar's own bubble moving and the + button popping; anything else changes the page.
-      if (t && t.closest && (t.closest('.tabs') || t.closest('#add') || t.closest('#glassPick'))) continue;
+      if (t && t.closest && (t.closest('.tabs') || t.closest('#add'))) continue;
       scheduleRecopy(); return;
     }
   }
@@ -157,9 +138,7 @@
     raf = requestAnimationFrame(loop);
   }
   function apply() {
-    var v = getPref();
-    seg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false'); });
-    if (v === 'lens' && MQ.matches) start(); else stop();
+    if (MQ.matches) start(); else stop();
   }
   MQ.addEventListener && MQ.addEventListener('change', apply);
   window.addEventListener('resize', function () { if (raf) build(); });
@@ -167,9 +146,5 @@
   var add = document.getElementById('add');
   if (add) new MutationObserver(function () { if (raf) build(); }).observe(add, { attributes: true, attributeFilter: ['hidden'] });
 
-  function mountPick() { if (!pick.isConnected) wrap.appendChild(pick); }
-  mountPick();
-  // Keep the switch last (sign-in adds a line after it).
-  new MutationObserver(function () { if (wrap.lastElementChild !== pick) wrap.appendChild(pick); }).observe(wrap, { childList: true });
   apply();
 })();
