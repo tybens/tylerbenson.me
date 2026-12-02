@@ -22,16 +22,6 @@
         "source": "/projects/calendar/index.html",
         "destination": "/sandbox/calendar/",
         "type": 301
-      },
-      {
-        "source": "/sandbox/calendar",
-        "destination": "/sandbox/calendar/",
-        "type": 301
-      },
-      {
-        "source": "/paper-world",
-        "destination": "/paper-world/",
-        "type": 301
       }
     ],
     "rewrites": [
