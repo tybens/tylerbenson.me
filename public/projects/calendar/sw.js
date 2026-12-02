@@ -2,7 +2,7 @@
    App files, the Firebase SDK and fonts are served from cache first and refreshed in the background
    (stale-while-revalidate), so the app opens instantly with no signal and picks up updates on the next launch.
    Data never goes through here: Firestore keeps its own offline copy in IndexedDB. */
-var CACHE = 'training-cal-v6';
+var CACHE = 'training-cal-v6b';
 var B = '/projects/calendar/';
 var SHELL = [B, B + 'index.html', B + 'fb.js', B + 'core.js', B + 'lifts.js', B + 'manifest.webmanifest',
   B + 'icons/apple-touch-icon.png', B + 'icons/icon-192.png', B + 'icons/favicon-32.png'];
