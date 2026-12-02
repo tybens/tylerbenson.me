@@ -486,8 +486,9 @@
     if (!window.claude || typeof window.claude.use !== 'function') { clearTimeout(timer); onState('nodb'); return api; }
     window.claude.use('db').then(function (db) {
       if (!db) { done = true; clearTimeout(timer); onState('nodb'); return; }
-      api.db = db;
-      onState('ready');
+      // A read-only db (viewing without signing in) still feeds the calendar, but nothing offers to edit.
+      api.db = db.readOnly ? null : db;
+      onState(db.readOnly ? 'readonly' : 'ready');
       try {
         db.collection('days').orderBy('date', 'desc').limit(1000).onSnapshot(function (snap) {
           var meta = snap.metadata || { fromCache: false };
@@ -513,7 +514,7 @@
   var STATE_TEXT = {
     slow: 'Still loading. Your log may be out of reach right now.',
     stale: 'Showing a saved copy. Couldn\u2019t reach the latest yet.',
-    nodb: 'Sign in to see your sessions.',
+    nodb: 'Couldn\u2019t load the log. Reload the page to try again.',
     'revoked-stale': 'Access ended. Showing the last loaded copy.',
     error: 'Stopped updating. Reload the page to reconnect.',
     'error-empty': 'Couldn\u2019t load your sessions. Reload the page to try again.'

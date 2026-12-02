@@ -3,6 +3,7 @@
    the same small API on top of Firebase, so core.js and lifts.js stay unchanged:
      db.collection('days').orderBy(f, dir).limit(n).onSnapshot(next, err)
      db.collection('days').doc(id).get() / .set(obj) / .update(obj) / .delete()
+   Anyone can view (the db comes back with readOnly: true); signing in as the owner unlocks editing.
    It also handles sign-in (email + password) and offline use (Firestore's IndexedDB cache). */
 (function () {
   'use strict';
@@ -14,6 +15,7 @@
     appId: '1:325147739575:web:8e3c90de0c7b4464e69432',
     messagingSenderId: '325147739575'
   };
+  var OWNER = 'HR1gtVc1x0cRK4HpQAvHvJ1Irk23'; // must match firestore.rules
   var V = '10.14.1', BASE = 'https://www.gstatic.com/firebasejs/' + V + '/';
 
   // Writes resolve once Firestore has them locally, so saving works with no signal: the write is
@@ -104,22 +106,25 @@
         '.si label{display:grid;gap:4px;font-size:.8rem;font-weight:600;color:var(--muted)}' +
         '.si input{font:inherit;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}' +
         '.si button{font:inherit;font-weight:700;background:var(--accent);color:var(--on-accent);border:0;border-radius:10px;padding:12px;cursor:pointer}' +
-        '.si button:disabled{opacity:.6}.si .err{color:var(--bad);font-size:.85rem;min-height:1.2em}';
+        '.si button.cancel{background:transparent;color:var(--accent);padding:6px}.si button:disabled{opacity:.6}.si .err{color:var(--bad);font-size:.85rem;min-height:1.2em}';
       document.head.appendChild(css);
       var wrap = document.createElement('div');
       wrap.className = 'si';
-      wrap.innerHTML = '<form novalidate><h2>Training Calendar</h2><p>Sign in to see and log your sessions.</p>' +
+      wrap.innerHTML = '<form novalidate><h2>Training Calendar</h2><p>Sign in to log and edit sessions.</p>' +
         '<label>Email<input name="email" type="email" autocomplete="username" required></label>' +
         '<label>Password<input name="password" type="password" autocomplete="current-password" required></label>' +
-        '<div class="err" role="alert"></div><button type="submit">Sign in</button></form>';
+        '<div class="err" role="alert"></div><button type="submit">Sign in</button><button type="button" class="cancel">Cancel</button></form>';
       document.body.appendChild(wrap);
-      var form = wrap.querySelector('form'), err = wrap.querySelector('.err'), btn = wrap.querySelector('button');
+      var form = wrap.querySelector('form'), err = wrap.querySelector('.err'), btn = wrap.querySelector('button[type=submit]');
+      function cancel() { wrap.remove(); css.remove(); document.removeEventListener('keydown', onEsc); resolve(null); }
+      function onEsc(e) { if (e.key === 'Escape') cancel(); }
+      wrap.querySelector('.cancel').onclick = cancel; document.addEventListener('keydown', onEsc);
       form.email.focus();
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         err.textContent = ''; btn.disabled = true; btn.textContent = 'Signing in…';
         k.Au.signInWithEmailAndPassword(k.auth, form.email.value.trim(), form.password.value).then(function (cred) {
-          wrap.remove(); css.remove(); resolve(cred.user);
+          wrap.remove(); css.remove(); document.removeEventListener('keydown', onEsc); resolve(cred.user);
         }, function (e) {
           btn.disabled = false; btn.textContent = 'Sign in';
           var c = e && e.code || '';
@@ -131,17 +136,24 @@
     });
   }
 
-  function addSignOut(k, user) {
+  // Footer line: who's signed in and Sign out, or a quiet Sign in to edit for viewers.
+  function addAuthLine(k, user) {
     var wrap = document.querySelector('.wrap');
     if (!wrap || document.getElementById('signout')) return;
     var p = document.createElement('p');
     p.id = 'signout';
     p.style.cssText = 'margin:8px 0 0;text-align:center;font-size:.8rem;color:var(--muted)';
-    p.textContent = 'Signed in as ' + (user.email || 'you') + ' · ';
     var b = document.createElement('button');
-    b.type = 'button'; b.textContent = 'Sign out';
+    b.type = 'button';
     b.style.cssText = 'font:inherit;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline';
-    b.onclick = function () { k.Au.signOut(k.auth).then(function () { location.reload(); }); };
+    if (user) {
+      p.textContent = 'Signed in as ' + (user.email || 'you') + ' · ';
+      b.textContent = 'Sign out';
+      b.onclick = function () { k.Au.signOut(k.auth).then(function () { location.reload(); }); };
+    } else {
+      b.textContent = 'Sign in to edit';
+      b.onclick = function () { signInUI(k).then(function (u) { if (u) location.reload(); }); };
+    }
     p.appendChild(b); wrap.appendChild(p);
   }
 
@@ -151,8 +163,12 @@
       return sdk.then(function (k) {
         return new Promise(function (resolve) {
           var off = k.Au.onAuthStateChanged(k.auth, function (user) { off(); resolve(user); });
-        }).then(function (user) { return user || signInUI(k); })
-          .then(function (user) { addSignOut(k, user); return makeDb(k); });
+        }).then(function (user) {
+          addAuthLine(k, user);
+          var db = makeDb(k);
+          db.readOnly = !(user && user.uid === OWNER);
+          return db;
+        });
       }, function (e) { console.error('Firebase failed to load', e); return null; });
     }
   };
