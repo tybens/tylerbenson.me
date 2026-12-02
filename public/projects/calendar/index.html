@@ -148,28 +148,272 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
 .srow .c { font-weight: 700; }
 .srow .g { font-size: 1.2rem; font-weight: 800; text-align: right; }
 .srow .m { grid-column: 1 / -1; font-size: .78rem; color: var(--muted); }
+
+/* ---------- Liquid Glass (iOS 26 style) ----------
+   iOS system colours and type everywhere. On phones and when launched from the home screen: grouped cards,
+   Calendar-app day circles, a floating glass tab bar with a separate glass + button, glass month controls,
+   and the day opening as a glass sheet. Glass is CSS only: frost (blur + saturation), a thin tint,
+   a light-catching rim, bevel highlights and a soft float shadow. */
+:root {
+  --bg: #f2f2f7; --card: #ffffff; --fg: #000000; --muted: #6c6c70; --line: #dcdce1; --sep: rgba(60,60,67,.18); --scrim: rgba(0,0,0,.22);
+  --accent: #007aff; --on-accent: #ffffff; --bad: #d70015; --warn: #c93400; --warn-soft: #ffe7d1; --good: #248a3d;
+  --g-climb: #ff9500; --g-strength: #007aff; --g-fingers: #af52de; --g-cardio: #34c759; --g-rest: #c7c7cc;
+  --g-climb-soft: #ffe7d1; --g-strength-soft: #dde9ff; --g-fingers-soft: #f3e3fb; --g-cardio-soft: #d7f5de; --g-rest-soft: #ececf0;
+  --g-climb-ink: #c93400; --g-strength-ink: #0040dd; --g-fingers-ink: #8944ab; --g-cardio-ink: #248a3d;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --glass-bg: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.58));
+  --glass-hi: rgba(255,255,255,.95); --glass-lo: rgba(255,255,255,.5); --glass-shadow: 0 12px 32px -6px rgba(0,0,0,.2), 0 2px 6px rgba(0,0,0,.06);
+  --sheet-bg: rgba(248,248,250,.86); --field: #ffffff;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000000; --card: #1c1c1e; --fg: #ffffff; --muted: #98989f; --line: #38383a; --sep: rgba(84,84,88,.6); --scrim: rgba(0,0,0,.5);
+  --accent: #0a84ff; --on-accent: #ffffff; --bad: #ff6961; --warn: #ffb340; --warn-soft: #3d2a12; --good: #30d158;
+  --g-climb: #ff9f0a; --g-strength: #0a84ff; --g-fingers: #bf5af2; --g-cardio: #30d158; --g-rest: #48484a;
+  --g-climb-soft: #3d2a12; --g-strength-soft: #16264a; --g-fingers-soft: #34203f; --g-cardio-soft: #123b1f; --g-rest-soft: #2c2c2e;
+  --g-climb-ink: #ffb340; --g-strength-ink: #7aa7ff; --g-fingers-ink: #da8fff; --g-cardio-ink: #30d158;
+  --glass-bg: linear-gradient(180deg, rgba(58,58,62,.42), rgba(44,44,48,.58));
+  --glass-hi: rgba(255,255,255,.3); --glass-lo: rgba(255,255,255,.12); --glass-shadow: 0 12px 32px -6px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
+  --sheet-bg: rgba(28,28,30,.86); --field: #2c2c2e; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #000000; --card: #1c1c1e; --fg: #ffffff; --muted: #98989f; --line: #38383a; --sep: rgba(84,84,88,.6); --scrim: rgba(0,0,0,.5);
+  --accent: #0a84ff; --on-accent: #ffffff; --bad: #ff6961; --warn: #ffb340; --warn-soft: #3d2a12; --good: #30d158;
+  --g-climb: #ff9f0a; --g-strength: #0a84ff; --g-fingers: #bf5af2; --g-cardio: #30d158; --g-rest: #48484a;
+  --g-climb-soft: #3d2a12; --g-strength-soft: #16264a; --g-fingers-soft: #34203f; --g-cardio-soft: #123b1f; --g-rest-soft: #2c2c2e;
+  --g-climb-ink: #ffb340; --g-strength-ink: #7aa7ff; --g-fingers-ink: #da8fff; --g-cardio-ink: #30d158;
+  --glass-bg: linear-gradient(180deg, rgba(58,58,62,.42), rgba(44,44,48,.58));
+  --glass-hi: rgba(255,255,255,.3); --glass-lo: rgba(255,255,255,.12); --glass-shadow: 0 12px 32px -6px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
+  --sheet-bg: rgba(28,28,30,.86); --field: #2c2c2e; color-scheme: dark; }
+body { letter-spacing: -.01em; }
+
+/* Lifts list: a small trend line per exercise. */
+.exrow { grid-template-columns: minmax(0, 1fr) 56px auto; align-items: center; }
+.exrow .spk { width: 56px; height: 22px; display: block; overflow: visible; }
+.exrow .spk path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.tab .ti { display: none; }
+#add .add-ic { display: none; }
+.sheet-x { display: none; }
+#sheetBack { display: none; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+button, .cell { touch-action: manipulation; }
+
+/* Motion shared by every size. */
+.nav button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+.back svg { width: 13px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.back { display: inline-flex; align-items: center; gap: 4px; }
+.navbar, .tab-ind { display: none; }
+@keyframes pIn { from { opacity: 0; transform: translate3d(var(--from, 0px), 0, 0); } }
+.panel.enter { animation: pIn .42s cubic-bezier(.2,.9,.25,1); }
+@keyframes pop { 0% { transform: scale(.78); } 100% { transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } }
+
+@media (max-width: 700px), (display-mode: standalone) {
+  :root { --tab-sel: rgba(0,0,0,.075); --press: rgba(0,0,0,.06); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tab-sel: rgba(255,255,255,.15); --press: rgba(255,255,255,.08); } }
+  :root[data-theme="dark"] { --tab-sel: rgba(255,255,255,.15); --press: rgba(255,255,255,.08); }
+  html, body { overscroll-behavior-y: none; }
+  body.sheet-open { overflow: hidden; }
+  button, .cell, .tab, .legend, .dow, .stat { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .wrap { overflow-x: clip; padding-top: 12px; padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); gap: 16px; animation: fadeIn .35s ease; }
+  body::after { content: ""; position: fixed; left: 0; right: 0; top: 0; z-index: 9; pointer-events: none;
+    height: calc(env(safe-area-inset-top, 0px) + 18px); background: linear-gradient(var(--bg) 45%, transparent); }
+
+  /* ---- the glass material ---- */
+  .tabs, #add, .nav button, .sheet-x {
+    position: relative; isolation: isolate; border: 0;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(10px) saturate(190%) brightness(1.06); backdrop-filter: blur(10px) saturate(190%) brightness(1.06);
+    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 var(--glass-lo), inset 0 -10px 16px -10px var(--glass-lo),
+      inset 0 10px 14px -12px var(--glass-hi), var(--glass-shadow); }
+  .tabs::before, #add::before, .nav button::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(135deg, var(--glass-hi), transparent 40%, transparent 62%, var(--glass-lo));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .tabs::after, #add::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(140px 60px at 28% 0%, rgba(255,255,255,.5), transparent 70%); mix-blend-mode: soft-light; }
+
+  /* ---- large title, and the small title that takes over once it scrolls away ---- */
+  header.top { flex-wrap: nowrap; align-items: flex-end; padding: 0 4px; }
+  .top-t { min-width: 0; }
+  header.top h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; }
+  header.top .sub { font-size: .95rem; margin-top: 2px; }
+  .navbar { display: flex; position: fixed; z-index: 12; top: 0; left: 0; right: 0; justify-content: center; align-items: center; pointer-events: none;
+    padding: env(safe-area-inset-top, 0px) 70px 8px; height: calc(env(safe-area-inset-top, 0px) + 58px); box-sizing: border-box;
+    background: linear-gradient(var(--bg) 66%, color-mix(in srgb, var(--bg) 0%, transparent)); opacity: 0; transition: opacity .22s ease; }
+  .navbar span { font-weight: 600; font-size: 1.02rem; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateY(8px); transition: transform .3s cubic-bezier(.2,.9,.25,1); }
+  .navbar.on { opacity: 1; }
+  .navbar.on span { transform: none; }
+
+  /* ---- floating tab bar with a sliding selection bubble, and a separate + button ---- */
+  .tabs { position: fixed; z-index: 20; top: auto; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 76px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); height: 64px; padding: 5px; gap: 0; border-radius: 999px; }
+  .tab-ind { display: block; position: absolute; z-index: 0; left: 0; top: 5px; bottom: 5px; width: var(--w, 0px); border-radius: 999px; pointer-events: none;
+    transform: translate3d(var(--x, 0px), 0, 0); background: var(--tab-sel); box-shadow: inset 0 1px 0 var(--glass-lo);
+    transition: transform .55s cubic-bezier(.3,1.35,.45,1), width .45s cubic-bezier(.3,1.2,.45,1); }
+  .tabs:not(.ready) .tab-ind { transition: none; }
+  .tab { position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; border-radius: 999px;
+    font-size: .68rem; font-weight: 600; color: var(--fg); background: transparent !important; box-shadow: none !important; transition: color .3s ease, transform .2s cubic-bezier(.3,1.4,.5,1); }
+  .tab .ti { display: block; width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tab .ti .tf { fill: currentColor; stroke: none; }
+  .tab[aria-selected="true"] { color: var(--accent); }
+  #add { position: fixed; z-index: 21; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+    width: 64px; height: 64px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, transparent), color-mix(in srgb, var(--accent) 92%, transparent));
+    transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+  #add[hidden] { display: none !important; }
+  #add:not([hidden]) { animation: pop .45s cubic-bezier(.3,1.5,.5,1); }
+  #add .add-ic { display: block; font-size: 2.1rem; font-weight: 400; line-height: 1; margin-top: -3px; }
+  #add .add-tx { display: none; }
+
+  /* ---- month: glass controls, summary cards, Calendar-app days ---- */
+  #p-calendar > .legend { order: 3; justify-content: center; }
+  .legend { font-size: .76rem; gap: 4px 14px; padding: 0 4px; }
+  .legend > span:first-child { display: contents; }
+  .legend > span:last-child { display: none; }
+  .legend span { gap: 5px; }
+  .legend .sw { width: 8px; height: 8px; border-radius: 50%; }
+  .monthbar { padding: 0 4px; }
+  .monthbar h2 { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+  .nav { gap: 6px; flex: none; }
+  .nav button { width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--fg); }
+  .nav button.today-btn { width: auto; padding: 0 16px; border-radius: 999px; font-size: .95rem; font-weight: 600; }
+  .nav button:disabled { opacity: .4; }
+  .stats { gap: 8px; touch-action: pan-y; }
+  .stat { border: 0; border-radius: 20px; padding: 10px 12px 9px; gap: 1px; }
+  .stat b { font-family: var(--display); font-weight: 700; font-size: 1.5rem; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .74rem; font-weight: 500; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+  .stat span::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dot, var(--muted)); }
+  .grid { background: var(--card); border-radius: 28px; padding: 12px 6px 8px; gap: 2px 0; touch-action: pan-y; }
+  .dow { font-size: .68rem; letter-spacing: 0; padding: 2px 0 6px; }
+  .cell, .cell[style] { background: transparent !important; border: 0; border-radius: 0; aspect-ratio: auto !important; min-height: 50px; padding: 2px 0 4px;
+    align-items: center; justify-content: flex-start; gap: 3px; overflow: visible; }
+  .cell .num { position: relative; justify-content: center; width: 38px; height: 38px; border-radius: 50%; font-family: var(--display); font-size: 1.05rem; font-weight: 400; font-variant-numeric: tabular-nums;
+    transition: background-color .25s ease, color .25s ease, transform .18s cubic-bezier(.3,1.4,.5,1); }
+  .cell[style*="climb-soft"] .num { background: var(--g-climb-soft); color: var(--g-climb-ink); font-weight: 600; }
+  .cell[style*="strength-soft"] .num { background: var(--g-strength-soft); color: var(--g-strength-ink); font-weight: 600; }
+  .cell[style*="fingers-soft"] .num { background: var(--g-fingers-soft); color: var(--g-fingers-ink); font-weight: 600; }
+  .cell[style*="cardio-soft"] .num { background: var(--g-cardio-soft); color: var(--g-cardio-ink); font-weight: 600; }
+  .cell .star { position: absolute; top: -3px; right: -3px; font-size: .62rem; color: var(--g-climb); }
+  .cell .lbl { display: none !important; }
+  .cell .marks { justify-content: center; gap: 3px; height: 5px; }
+  .cell .marks i { flex: none; width: 5px; height: 5px; border-radius: 50%; }
+  .cell.is-today { border: 0; }
+  .cell.is-today .num { color: var(--accent); font-weight: 700; }
+  .cell.sel { box-shadow: none; }
+  .cell.sel .num { background: var(--fg); color: var(--bg); font-weight: 600; animation: pop .4s cubic-bezier(.3,1.5,.5,1); }
+  .cell.sel.is-today .num { background: var(--accent); color: #fff; }
+  .cell.future { opacity: .45; }
+  .cell.streak::after { display: none; }
+  .cell:focus-visible { outline: none; }
+  .cell:focus-visible .num { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .note { display: none !important; }
+
+  /* ---- cards and lists ---- */
+  .exlist, .hist, .sends, .lastcard, .chartcard, .bcard { border: 0; border-radius: 22px; }
+  .exrow, .hrow, .srow { border-top: .5px solid var(--sep); }
+  .exrow:first-child, .hrow:first-child, .srow:first-child { border-top: 0; }
+  .exrow { padding: 12px 16px; transition: background-color .2s ease; }
+  .exrow:active { background: var(--press); transform: none !important; }
+  .exrow .top { font-family: var(--display); font-variant-numeric: tabular-nums; font-weight: 500; color: var(--muted); }
+  .sec-h { text-transform: none; letter-spacing: -.01em; font-size: 1.2rem; font-weight: 700; color: var(--fg); padding: 4px 4px 0; }
+  .search { border: 0; border-radius: 999px; background: color-mix(in srgb, var(--muted) 16%, transparent); padding: 10px 16px; -webkit-appearance: none; appearance: none; }
+  .search:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .pill { border-radius: 999px; padding: 3px 10px; }
+  .addbtn { border-radius: 999px; }
+  .editbtn, .bcard .rec { border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
+  .bcard { gap: 4px; padding: 16px; }
+  .bcard .v { font-size: 1.9rem; letter-spacing: -.02em; }
+  .bcard .delta { font-family: var(--display); font-weight: 600; }
+  .bcard .rec { margin-top: 6px; }
+  .bcard.due { box-shadow: inset 0 0 0 1.5px var(--warn); }
+  .srow { padding: 12px 16px; }
+  /* exercise page */
+  .exhead { gap: 2px; }
+  .back { font-size: 1.02rem; font-weight: 500; padding: 4px 0 8px; margin-left: -2px; }
+  .exhead h2 { font-size: 1.9rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
+  .lastcard { padding: 16px; }
+  .lastcard .sets { font-family: var(--display); font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.35rem; letter-spacing: -.01em; }
+  .lastcard .tip { border-radius: 14px; padding: 10px 12px; }
+  .hrow { position: relative; grid-template-columns: 4.6rem minmax(0, 1fr); padding: 11px 16px; transition: background-color .2s ease; }
+  .hrow .dt { font-family: var(--display); font-weight: 600; font-size: .92rem; color: var(--fg); text-decoration: none; }
+  .hrow .dt::after { content: ""; position: absolute; inset: 0; }
+  .hrow:has(.dt:active) { background: var(--press); }
+  .hrow .dt:active { transform: none !important; }
+  .hrow .v { font-family: var(--display); font-variant-numeric: tabular-nums; color: var(--muted); font-size: .92rem; }
+  .panel.push { animation: pIn .45s cubic-bezier(.2,.9,.25,1); --from: 60px; }
+  .panel.pop { animation: pIn .45s cubic-bezier(.2,.9,.25,1); --from: -60px; }
+
+  /* ---- the day opens as a glass sheet that springs up and can be dragged down ---- */
+  #detail { position: fixed; z-index: 40; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    max-height: min(80vh, 680px); overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 38px; padding: 10px 18px 18px; gap: 12px;
+    background: var(--sheet-bg); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 .5px var(--glass-lo), 0 -8px 40px rgba(0,0,0,.18);
+    transform: translate3d(0, calc(100% + 40px), 0); visibility: hidden; transition: transform .38s cubic-bezier(.4,0,.9,.6), visibility 0s linear .38s; }
+  #detail::before { content: ""; justify-self: center; width: 38px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+  #detail:focus { outline: none; }
+  body.sheet-open #detail { transform: none; visibility: visible; transition: transform .55s cubic-bezier(.32,.72,0,1), visibility 0s; }
+  #detail.dragging { transition: none !important; }
+  #detail > .dhead { display: contents; }
+  #detail > .dhead .date { display: flex; align-items: center; min-height: 40px; padding: 0 52px 0 4px; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; color: var(--fg); }
+  #detail > .dhead .addbtn { order: 99; justify-self: stretch; padding: 14px; font-size: 1rem; margin-top: 2px; }
+  #detail .emptyday { padding: 6px 4px 4px; }
+  #detail .entry { background: var(--field); border-radius: 22px; padding: 16px; gap: 10px; }
+  #detail .entry + .entry { border-top: 0; margin-top: 0; }
+  #detail .entry .dhead { flex-wrap: nowrap; align-items: flex-start; }
+  #detail .entry h3 { flex: 1; font-size: 1.2rem; line-height: 1.25; letter-spacing: -.02em; }
+  #detail .ehead-r { flex: none; }
+  #detail .win { border-radius: 14px; }
+  #detail table, #detail tbody { display: block; }
+  #detail tr { display: grid; gap: 1px; padding: 9px 0; border-top: .5px solid var(--sep); }
+  #detail tr:first-child { border-top: 0; padding-top: 2px; }
+  #detail td { display: block; border: 0; padding: 0; width: auto; }
+  #detail td.n { color: var(--fg); font-weight: 600; font-size: .95rem; padding: 0; }
+  #detail td.d { font-family: var(--display); font-variant-numeric: tabular-nums; color: var(--muted); font-size: .9rem; }
+  #detail td.n .exlink { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
+  #detail td.n .exlink::after { content: ""; width: 6px; height: 6px; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); opacity: .7; }
+  #detail td.n .exlink:active { transform: none; opacity: .5; }
+  .sheet-x { display: grid; place-items: center; position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--fg); cursor: pointer; z-index: 2; }
+  .sheet-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+  .toCal { display: none !important; }
+  #sheetBack { display: block; position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+  body.sheet-open #sheetBack { opacity: 1; pointer-events: auto; }
+
+  /* ---- press feedback ---- */
+  button { transition: transform .2s cubic-bezier(.3,1.4,.5,1), opacity .15s ease, background-color .2s ease; }
+  button:active:not(:disabled) { transform: scale(.95); transition-duration: .08s; }
+  .tab:active, #add:active { transform: scale(.9); }
+  .cell:active { transform: none !important; }
+  .cell:active .num { transform: scale(.86); transition-duration: .08s; }
+  #signout { padding-bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}
 </style>
 </head>
 <body>
+<div class="navbar" aria-hidden="true"><span id="navTitle">Training Calendar</span></div>
 <div class="wrap">
   <header class="top">
-    <div><h1>Training Calendar</h1><p class="sub" id="sub">Loading your sessions…</p></div>
-    <button class="addbtn" id="add" type="button" hidden>+ Log session</button>
+    <div class="top-t"><h1>Training Calendar</h1><p class="sub" id="sub">Loading your sessions…</p></div>
+    <button class="addbtn" id="add" type="button" aria-label="Log session" hidden><span class="add-ic" aria-hidden="true">+</span><span class="add-tx"> Log session</span></button>
   </header>
-  <nav class="tabs" role="tablist" aria-label="Views">
-    <button class="tab" role="tab" id="t-calendar" aria-controls="p-calendar" aria-selected="true" type="button">Calendar</button>
-    <button class="tab" role="tab" id="t-lifts" aria-controls="p-lifts" aria-selected="false" type="button" tabindex="-1">Lifts</button>
-    <button class="tab" role="tab" id="t-benchmarks" aria-controls="p-benchmarks" aria-selected="false" type="button" tabindex="-1">Benchmarks</button>
+  <nav class="tabs" role="tablist" aria-label="Views"><span class="tab-ind" aria-hidden="true"></span>
+    <button class="tab" role="tab" id="t-calendar" aria-controls="p-calendar" aria-selected="true" type="button"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect class="tf" x="7" y="13" width="3" height="3" rx=".8"/></svg><span>Calendar</span></button>
+    <button class="tab" role="tab" id="t-lifts" aria-controls="p-lifts" aria-selected="false" type="button" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>Lifts</span></button>
+    <button class="tab" role="tab" id="t-benchmarks" aria-controls="p-benchmarks" aria-selected="false" type="button" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z"/></svg><span>Benchmarks</span></button>
   </nav>
   <div class="panel" id="p-calendar" role="tabpanel" aria-labelledby="t-calendar">
   <div class="legend" id="legend"></div>
-  <section aria-label="Month" style="display:grid;gap:12px">
+  <section id="monthSec" aria-label="Month" style="display:grid;gap:12px">
     <div class="monthbar">
       <h2 id="mlabel">&nbsp;</h2>
       <div class="nav">
-        <button type="button" id="prev" aria-label="Previous month">‹</button>
+        <button type="button" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
         <button type="button" id="todayBtn" class="today-btn">Today</button>
-        <button type="button" id="next" aria-label="Next month">›</button>
+        <button type="button" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
       </div>
     </div>
     <div class="stats" id="stats"></div>
@@ -216,8 +460,8 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
     var lt = latest();
     document.getElementById('next').disabled = (y > lt.getFullYear() || (y === lt.getFullYear() && m >= lt.getMonth()));
     var grid = document.getElementById('grid'); grid.textContent = '';
-    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function (d) { grid.appendChild(h('div', { class: 'dow', 'aria-hidden': 'true', text: d })); });
-    var first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function (d) { grid.appendChild(h('div', { class: 'dow', 'aria-hidden': 'true', text: d })); });
+    var first = new Date(y, m, 1), lead = first.getDay(), n = new Date(y, m + 1, 0).getDate();
     for (var i = 0; i < lead; i++) grid.appendChild(h('div', { class: 'cell blank', 'aria-hidden': 'true' }));
     var climb = 0, strength = 0, rest = 0, logged = 0, streakSeen = false, today = J.today();
     for (var d = 1; d <= n; d++) (function (d) {
@@ -232,9 +476,9 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
       if (state.streak[dt]) streakSeen = true;
       var label = J.fmt(dt, { dow: true }) + (ds.length ? ': ' + ds.map(function (x) { return x.title; }).join(', ') : ', nothing logged') + (win ? ', highlight' : '');
       if (state.streak[dt]) label += ', part of a 3+ day climbing run';
-      var cell = h('button', { type: 'button', class: cls, 'aria-label': label, 'aria-pressed': dt === state.sel ? 'true' : 'false', tabindex: dt === state.sel ? '0' : '-1',
+      var cell = h('button', { type: 'button', class: cls, 'data-date': dt, 'aria-label': label, 'aria-pressed': dt === state.sel ? 'true' : 'false', tabindex: dt === state.sel ? '0' : '-1',
         style: main ? 'background:var(--g-' + main + '-soft)' : null,
-        onclick: function () { state.sel = dt; renderMonth(); renderDetail(); revealDetail(); } },
+        onclick: function () { selectDay(dt); renderDetail(); revealDetail(); } },
         h('span', { class: 'num' }, String(d), win ? h('span', { class: 'star', 'aria-hidden': 'true', text: '★' }) : null),
         ds.length ? h('span', { class: 'lbl', text: ds[0].title }) : null,
         h('span', { class: 'marks' }, gs.map(function (g) { return h('i', { style: 'background:var(--g-' + g + ')' }); })));
@@ -242,10 +486,20 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
     })(d);
     document.getElementById('streakNote').hidden = !streakSeen;
     var st = document.getElementById('stats'); st.textContent = '';
-    [[climb, 'climbing days'], [strength, 'strength days'], [rest, 'rest days'], [logged, 'days logged']].forEach(function (p) {
-      st.appendChild(h('div', { class: 'stat' }, h('b', { text: state.loaded && state.days.length ? String(p[0]) : '–' }), h('span', { text: p[1] })));
+    [[climb, 'Climbing', 'climb'], [strength, 'Strength', 'strength'], [rest, 'Rest', 'rest'], [logged, 'Logged', null]].forEach(function (p) {
+      st.appendChild(h('div', { class: 'stat', title: p[1] + (p[2] ? ' days' : ' days') }, h('b', { text: state.loaded && state.days.length ? String(p[0]) : '–' }),
+        h('span', { text: p[1], style: p[2] ? '--dot:var(--g-' + p[2] + ')' : '--dot:var(--accent)' })));
     });
   }
+  // Move the selection without rebuilding the month, so the circle can animate.
+  function selectDay(dt) {
+    state.sel = dt;
+    document.querySelectorAll('#grid .cell.sel').forEach(function (c) { c.classList.remove('sel'); c.setAttribute('aria-pressed', 'false'); c.tabIndex = -1; });
+    var c = document.querySelector('#grid .cell[data-date="' + dt + '"]');
+    if (c) { c.classList.add('sel'); c.setAttribute('aria-pressed', 'true'); c.tabIndex = 0; }
+  }
+  function reduced() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function anim(el, frames, opts) { if (el && el.animate && !reduced()) return el.animate(frames, opts); return null; }
 
   function entryEl(d) {
     var e = h('div', { class: 'entry' },
@@ -267,6 +521,8 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
   function renderDetail() {
     var box = document.getElementById('detail'); box.textContent = '';
     var dt = state.sel, ds = state.map[dt] || [];
+    box.appendChild(h('button', { type: 'button', class: 'sheet-x', 'aria-label': 'Close', onclick: function () { closeSheet(); } },
+      svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svgEl('path', { d: 'M6 6l12 12M18 6L6 18' }))));
     box.appendChild(h('div', { class: 'dhead' }, h('span', { class: 'date', text: J.fmt(dt, { dow: true, year: true }) }),
       api && api.db && dt <= J.addDays(J.today(), 7) ? h('button', { type: 'button', class: 'addbtn small', text: ds.length ? 'Add to this day' : 'Log this day', onclick: function (ev) { J.openAdd(api, { date: dt, returnFocus: ev.currentTarget }); } }) : null));
     if (state.failed && !state.loaded) { box.appendChild(h('p', { class: 'emptyday', text: state.failed })); return; }
@@ -276,7 +532,58 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
     if (window.innerWidth < 700) box.appendChild(h('button', { type: 'button', class: 'toCal', text: '↑ Back to the month', onclick: function () { var c = document.querySelector('.cell.sel'); if (c) { c.scrollIntoView({ block: 'center', behavior: smooth() }); c.focus({ preventScroll: true }); } } }));
   }
   function smooth() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
+  // Phones and the home-screen app show the day as a sheet; desktop keeps it inline under the month.
+  var SHEET_MQ = window.matchMedia('(max-width: 700px), (display-mode: standalone)');
+  function sheetMode() { return SHEET_MQ.matches; }
+  var sheetBack = h('div', { id: 'sheetBack', 'aria-hidden': 'true', onclick: function () { closeSheet(); } });
+  document.body.appendChild(sheetBack);
+  function openSheet() {
+    document.body.classList.add('sheet-open');
+    var box = document.getElementById('detail'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.scrollTop = 0; box.focus({ preventScroll: true });
+  }
+  function closeSheet(noFocus) {
+    if (!document.body.classList.contains('sheet-open')) return;
+    var box = document.getElementById('detail');
+    box.classList.remove('dragging'); box.style.transform = ''; sheetBack.style.opacity = '';
+    document.body.classList.remove('sheet-open');
+    box.removeAttribute('role'); box.removeAttribute('aria-modal');
+    var c = document.querySelector('.cell.sel'); if (c && !noFocus) c.focus({ preventScroll: true });
+  }
+  // Drag the day sheet down to dismiss it (from its top, or anywhere once its content is scrolled to the top).
+  (function () {
+    var box = document.getElementById('detail'), y0 = 0, x0 = 0, t0 = 0, dy = 0, mode = null;
+    box.addEventListener('touchstart', function (e) {
+      if (!document.body.classList.contains('sheet-open') || e.touches.length > 1) return;
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = e.timeStamp; dy = 0; mode = box.scrollTop <= 0 ? 'maybe' : null;
+    }, { passive: true });
+    box.addEventListener('touchmove', function (e) {
+      if (!mode) return;
+      var t = e.touches[0], d = t.clientY - y0;
+      if (mode === 'maybe') {
+        if (Math.abs(d) < 6 && Math.abs(t.clientX - x0) < 6) return;
+        if (d <= 0 || Math.abs(t.clientX - x0) > Math.abs(d)) { mode = null; return; }
+        mode = 'drag'; box.classList.add('dragging');
+      }
+      e.preventDefault(); dy = Math.max(0, d);
+      box.style.transform = 'translate3d(0,' + dy + 'px,0)';
+      sheetBack.style.opacity = String(Math.max(0, 1 - dy / (box.offsetHeight * 0.9)));
+    }, { passive: false });
+    function end(e) {
+      if (mode !== 'drag') { mode = null; return; }
+      mode = null;
+      var v = dy / Math.max(1, e.timeStamp - t0);
+      box.classList.remove('dragging'); sheetBack.style.opacity = '';
+      if (dy > 110 || (dy > 30 && v > 0.5)) { box.style.transform = ''; closeSheet(); return; }
+      var from = box.style.transform; box.style.transform = '';
+      anim(box, [{ transform: from }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.32,.72,0,1)' });
+    }
+    box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
+  })();
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.querySelector('.qa-backdrop')) closeSheet(); });
+  SHEET_MQ.addEventListener && SHEET_MQ.addEventListener('change', function () { if (!sheetMode()) closeSheet(); });
   function revealDetail() {
+    if (sheetMode()) { openSheet(); return; }
     if (window.innerWidth >= 700) return;
     var box = document.getElementById('detail');
     var r = box.getBoundingClientRect();
@@ -285,8 +592,23 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
 
   // ---------- tabs ----------
   var TABS = ['calendar', 'lifts', 'benchmarks'];
+  var tabsEl = document.querySelector('.tabs'), ind = document.querySelector('.tab-ind');
+  // Slide the selection bubble under the active tab.
+  function placeInd() {
+    var b = document.getElementById('t-' + state.tab); if (!b || !b.offsetWidth) return;
+    ind.style.setProperty('--x', b.offsetLeft + 'px'); ind.style.setProperty('--w', b.offsetWidth + 'px');
+  }
+  window.addEventListener('resize', placeInd);
+  function enter(el, cls, from) {
+    el.classList.remove('enter', 'push', 'pop'); if (reduced()) return;
+    if (from != null) el.style.setProperty('--from', from + 'px');
+    void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el._enterT); el._enterT = setTimeout(function () { el.classList.remove(cls); }, 520);
+  }
   function setTab(name, opts) {
     if (TABS.indexOf(name) < 0) name = 'calendar';
+    var prevTab = state.tab;
+    if (name !== 'calendar') closeSheet(true);
     state.tab = name;
     TABS.forEach(function (t) {
       var on = t === name, b = document.getElementById('t-' + t);
@@ -300,10 +622,13 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
     if (name === 'lifts') renderLifts();
     if (name === 'benchmarks') renderBench();
     if (!(opts && opts.keepScroll)) window.scrollTo(0, 0);
+    placeInd();
+    if (prevTab !== name && !(opts && opts.noAnim)) enter(document.getElementById('p-' + name), 'enter', TABS.indexOf(name) > TABS.indexOf(prevTab) ? 36 : -36);
+    updateNavbar();
   }
   TABS.forEach(function (t, i) {
     var b = document.getElementById('t-' + t);
-    b.addEventListener('click', function () { if (t === 'lifts' && state.tab === 'lifts') state.ex = null; setTab(t); });
+    b.addEventListener('click', function () { if (t === 'lifts' && state.tab === 'lifts' && state.ex) { popExercise(); return; } setTab(t); });
     b.addEventListener('keydown', function (e) {
       var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
       e.preventDefault(); var n = TABS[(i + d + TABS.length) % TABS.length]; setTab(n); document.getElementById('t-' + n).focus();
@@ -314,10 +639,39 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
   // ---------- lifts ----------
   function ago(n) { return n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; }
   function openExercise(key) { state.ex = key; setTab('lifts'); }
+  var liftsScroll = 0;
+  function pushExercise(key) {
+    liftsScroll = window.scrollY; state.ex = key; renderLifts(); window.scrollTo(0, 0);
+    enter(document.getElementById('p-lifts'), 'push'); updateNavbar();
+  }
+  function popExercise() {
+    state.ex = null; renderLifts(); window.scrollTo(0, liftsScroll);
+    enter(document.getElementById('p-lifts'), 'pop'); updateNavbar();
+  }
+  // Swipe right from the left edge to go back from an exercise, like iOS.
+  (function () {
+    var x0 = null, y0 = 0;
+    document.addEventListener('touchstart', function (e) {
+      x0 = state.tab === 'lifts' && state.ex && e.touches[0].clientX < 28 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (x0 == null) return; var t = e.changedTouches[0];
+      if (t.clientX - x0 > 70 && Math.abs(t.clientY - y0) < 60) popExercise();
+      x0 = null;
+    }, { passive: true });
+  })();
+  // Tiny trend of each session's estimated max (last 12), for the Lifts list.
+  function spark(e) {
+    var v = e.sessions.filter(function (s) { return s.value != null && s.value > 0; }).slice(0, 12).reverse().map(function (s) { return s.value; });
+    if (v.length < 2) return h('span', { 'aria-hidden': 'true' });
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), span = hi - lo || 1;
+    var d = v.map(function (x, i) { return (i ? 'L' : 'M') + (2 + i * 52 / (v.length - 1)).toFixed(1) + ' ' + (19 - (x - lo) / span * 16).toFixed(1); }).join(' ');
+    return svgEl('svg', { class: 'spk', viewBox: '0 0 56 22', 'aria-hidden': 'true' }, svgEl('path', { d: d }));
+  }
   function exRow(e) {
     var last = e.sessions[0];
-    return h('button', { type: 'button', class: 'exrow', onclick: function () { state.ex = e.key; renderLifts(); window.scrollTo(0, 0); } },
-      h('span', { class: 'nm', text: e.label }), h('span', { class: 'top', text: last.top ? L.fmtSet(last.top, e.kind) : '' }),
+    return h('button', { type: 'button', class: 'exrow', onclick: function () { pushExercise(e.key); } },
+      h('span', { class: 'nm', text: e.label }), spark(e), h('span', { class: 'top', text: last.top ? L.fmtSet(last.top, e.kind) : '' }),
       h('span', { class: 'meta', text: e.sessions.length + (e.sessions.length === 1 ? ' session' : ' sessions') + ' · last ' + J.fmt(last.date) }));
   }
   function renderLifts() {
@@ -349,7 +703,8 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
   function renderExercise(p, e) {
     var last = e.sessions[0], sug = L.suggest(e, J.today(), J.diffDays);
     p.appendChild(h('div', { class: 'exhead' },
-      h('button', { type: 'button', class: 'back', text: '← All exercises', onclick: function () { state.ex = null; renderLifts(); } }),
+      h('button', { type: 'button', class: 'back', onclick: popExercise },
+        svgEl('svg', { viewBox: '0 0 13 20', 'aria-hidden': 'true' }, svgEl('path', { d: 'M10.5 2.5L3 10l7.5 7.5' })), 'Exercises'),
       h('h2', { text: e.label }),
       h('span', { class: 'sub', text: e.sessions.length + (e.sessions.length === 1 ? ' session' : ' sessions') + ' since ' + J.fmt(e.sessions[e.sessions.length - 1].date, { year: true }) })));
     var card = h('section', { class: 'lastcard', 'aria-label': 'Last time' },
@@ -396,7 +751,8 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
   }
   function goDay(date) {
     var d = J.parse(date); state.sel = date; state.y = d.getFullYear(); state.m = d.getMonth();
-    setTab('calendar'); renderMonth(); renderDetail();
+    setTab('calendar', { noAnim: sheetMode() }); renderMonth(); renderDetail();
+    if (sheetMode()) { openSheet(); return; }
     var box = document.getElementById('detail'); box.scrollIntoView({ block: 'start' }); box.focus({ preventScroll: true });
   }
 
@@ -479,9 +835,76 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
   function shift(n) {
     var d = new Date(state.y, state.m + n, 1); state.y = d.getFullYear(); state.m = d.getMonth(); renderMonth();
   }
-  document.getElementById('prev').addEventListener('click', function () { shift(-1); });
-  document.getElementById('next').addEventListener('click', function () { shift(1); });
-  document.getElementById('todayBtn').addEventListener('click', function () { state.y = t0.getFullYear(); state.m = t0.getMonth(); state.sel = J.today(); renderMonth(); renderDetail(); });
+  // Month changes slide: the old month leaves (from wherever a swipe left it), the new one springs in from the other side.
+  var gridEl = document.getElementById('grid'), statsEl = document.getElementById('stats'), mlabelEl = document.getElementById('mlabel'), sliding = false;
+  function canGo(dir) { return !document.getElementById(dir < 0 ? 'prev' : 'next').disabled; }
+  function slideMonth(dir, change, fromX) {
+    var els = [gridEl, statsEl], w = gridEl.offsetWidth || 360;
+    if (reduced() || !gridEl.animate) { change(); els.forEach(function (el) { el.style.transform = ''; el.style.opacity = ''; }); return; }
+    if (sliding) return; sliding = true;
+    var x = fromX || 0, out = -dir * w * 0.45;
+    var outs = els.map(function (el) {
+      return el.animate([{ transform: 'translate3d(' + x + 'px,0,0)', opacity: el.style.opacity || 1 }, { transform: 'translate3d(' + out + 'px,0,0)', opacity: 0 }],
+        { duration: fromX ? 160 : 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+    });
+    anim(mlabelEl, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 120, fill: 'forwards' });
+    var done = false;
+    function next() {
+      if (done) return; done = true;
+      change();
+      els.forEach(function (el) { el.style.transform = ''; el.style.opacity = ''; });
+      outs.forEach(function (a) { a.cancel(); });
+      els.forEach(function (el, i) {
+        el.animate([{ transform: 'translate3d(' + (-out) + 'px,0,0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 460, delay: i * 25, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' });
+      });
+      mlabelEl.getAnimations().forEach(function (a) { a.cancel(); });
+      mlabelEl.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' });
+      sliding = false;
+    }
+    // Whichever comes first: the exit animation finishing, or its duration elapsing.
+    outs[0].finished.then(next, next); setTimeout(next, (fromX ? 160 : 140) + 40);
+  }
+  function goMonth(dir, fromX) { if (canGo(dir)) slideMonth(dir, function () { shift(dir); }, fromX); }
+  document.getElementById('prev').addEventListener('click', function () { goMonth(-1); });
+  document.getElementById('next').addEventListener('click', function () { goMonth(1); });
+  document.getElementById('todayBtn').addEventListener('click', function () {
+    var dir = (t0.getFullYear() - state.y) * 12 + (t0.getMonth() - state.m);
+    function go() { state.y = t0.getFullYear(); state.m = t0.getMonth(); state.sel = J.today(); renderMonth(); renderDetail(); }
+    if (dir) slideMonth(dir > 0 ? 1 : -1, go); else { selectDay(J.today()); renderDetail(); }
+  });
+  // Swipe the month sideways: it follows the finger, then commits or springs back.
+  (function () {
+    var x0 = 0, y0 = 0, t0s = 0, dx = 0, mode = null, els = [gridEl, statsEl];
+    function onStart(e) { if (sliding || e.touches.length > 1) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0s = e.timeStamp; dx = 0; mode = 'maybe'; }
+    function onMove(e) {
+      if (!mode) return;
+      var t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+      if (mode === 'maybe') {
+        if (Math.abs(ddx) < 8 && Math.abs(ddy) < 8) return;
+        if (Math.abs(ddy) >= Math.abs(ddx)) { mode = null; return; }
+        mode = 'drag';
+      }
+      e.preventDefault();
+      var dir = ddx < 0 ? 1 : -1; dx = canGo(dir) ? ddx : ddx * 0.25;
+      var w = gridEl.offsetWidth || 360;
+      els.forEach(function (el) { el.style.transform = 'translate3d(' + dx + 'px,0,0)'; el.style.opacity = String(1 - Math.min(0.6, Math.abs(dx) / w)); });
+    }
+    function onEnd(e) {
+      if (mode !== 'drag') { mode = null; return; }
+      mode = null;
+      var dir = dx < 0 ? 1 : -1, v = Math.abs(dx) / Math.max(1, e.timeStamp - t0s);
+      if (canGo(dir) && (Math.abs(dx) > 70 || (Math.abs(dx) > 25 && v > 0.4))) { goMonth(dir, dx); return; }
+      els.forEach(function (el) {
+        var from = el.style.transform, op = el.style.opacity; el.style.transform = ''; el.style.opacity = '';
+        anim(el, [{ transform: from, opacity: op }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.3,1.25,.5,1)' });
+      });
+    }
+    els.forEach(function (el) {
+      el.addEventListener('touchstart', onStart, { passive: true });
+      el.addEventListener('touchmove', onMove, { passive: false });
+      el.addEventListener('touchend', onEnd); el.addEventListener('touchcancel', onEnd);
+    });
+  })();
   document.getElementById('grid').addEventListener('keydown', function (e) {
     var step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
     if (!step) return;
@@ -515,8 +938,22 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
     if (s === 'nodb' || s === 'error-empty') { state.failed = J.STATE_TEXT[s]; renderDetail(); if (state.tab !== 'calendar') setTab(state.tab, { noHash: true, keepScroll: true }); }
     if (s === 'revoked-stale') renderDetail();
   }
+  // Large title collapses into a small centred one as it scrolls under the top edge.
+  var navbar = document.querySelector('.navbar'), navTitle = document.getElementById('navTitle'), h1 = document.querySelector('header.top h1');
+  function updateNavbar() {
+    var ex = state.tab === 'lifts' && state.ex && state.idx[state.ex];
+    navTitle.textContent = ex ? ex.label : 'Training Calendar';
+    var ref = ex ? document.querySelector('#p-lifts .exhead h2') : h1;
+    var limit = ref ? ref.getBoundingClientRect().bottom + window.scrollY - 40 : 80;
+    navbar.classList.toggle('on', window.scrollY > limit);
+  }
+  window.addEventListener('scroll', updateNavbar, { passive: true });
+  // iOS only shows :active press states when a touch listener exists.
+  document.addEventListener('touchstart', function () {}, { passive: true });
   renderMonth(); renderDetail();
-  setTab((location.hash || '').slice(1), { noHash: true });
+  setTab((location.hash || '').slice(1), { noHash: true, noAnim: true });
+  requestAnimationFrame(function () { placeInd(); requestAnimationFrame(function () { tabsEl.classList.add('ready'); }); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeInd);
   api = J.start(onData, onState);
   // For the log form: what was last logged for an exercise, before the form's date.
   // For the log form's "Repeat a past session": recent multi-exercise sessions, one per title.
