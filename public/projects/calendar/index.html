@@ -460,8 +460,8 @@ button, .cell { touch-action: manipulation; }
     var lt = latest();
     document.getElementById('next').disabled = (y > lt.getFullYear() || (y === lt.getFullYear() && m >= lt.getMonth()));
     var grid = document.getElementById('grid'); grid.textContent = '';
-    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function (d) { grid.appendChild(h('div', { class: 'dow', 'aria-hidden': 'true', text: d })); });
-    var first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+    ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function (d) { grid.appendChild(h('div', { class: 'dow', 'aria-hidden': 'true', text: d })); });
+    var first = new Date(y, m, 1), lead = first.getDay(), n = new Date(y, m + 1, 0).getDate();
     for (var i = 0; i < lead; i++) grid.appendChild(h('div', { class: 'cell blank', 'aria-hidden': 'true' }));
     var climb = 0, strength = 0, rest = 0, logged = 0, streakSeen = false, today = J.today();
     for (var d = 1; d <= n; d++) (function (d) {
