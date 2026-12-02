@@ -257,6 +257,8 @@ button, .cell { touch-action: manipulation; }
     background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, transparent), color-mix(in srgb, var(--accent) 92%, transparent));
     transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
   #add[hidden] { display: none !important; }
+  /* Viewers (not signed in) have no + button: let the tab bar use the full width. */
+  body:has(#add[hidden]) .tabs { right: max(16px, env(safe-area-inset-right, 0px)); }
   #add:not([hidden]) { animation: pop .45s cubic-bezier(.3,1.5,.5,1); }
   #add .add-ic { display: block; font-size: 2.1rem; font-weight: 400; line-height: 1; margin-top: -3px; }
   #add .add-tx { display: none; }
