@@ -149,53 +149,185 @@ td.n .exlink { font: inherit; color: var(--muted); background: transparent; bord
 .srow .g { font-size: 1.2rem; font-weight: 800; text-align: right; }
 .srow .m { grid-column: 1 / -1; font-size: .78rem; color: var(--muted); }
 
-/* ---------- App shell: phones, and whenever launched from the home screen ----------
-   Bottom tab bar with icons, sticky compact header with a round + button, press feedback,
-   and none of the browser-y behaviour (tap flash, double-tap zoom, rubber-band, text selection on controls). */
+/* ---------- Liquid Glass (iOS 26 style) ----------
+   iOS system colours and type everywhere. On phones and when launched from the home screen: grouped cards,
+   Calendar-app day circles, a floating glass tab bar with a separate glass + button, glass month controls,
+   and the day opening as a glass sheet. Glass is CSS only: frost (blur + saturation), a thin tint,
+   a light-catching rim, bevel highlights and a soft float shadow. */
+:root {
+  --bg: #f2f2f7; --card: #ffffff; --fg: #000000; --muted: #6c6c70; --line: #dcdce1; --sep: rgba(60,60,67,.18); --scrim: rgba(0,0,0,.22);
+  --accent: #007aff; --on-accent: #ffffff; --bad: #d70015; --warn: #c93400; --warn-soft: #ffe7d1; --good: #248a3d;
+  --g-climb: #ff9500; --g-strength: #007aff; --g-fingers: #af52de; --g-cardio: #34c759; --g-rest: #c7c7cc;
+  --g-climb-soft: #ffe7d1; --g-strength-soft: #dde9ff; --g-fingers-soft: #f3e3fb; --g-cardio-soft: #d7f5de; --g-rest-soft: #ececf0;
+  --g-climb-ink: #c93400; --g-strength-ink: #0040dd; --g-fingers-ink: #8944ab; --g-cardio-ink: #248a3d;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --glass-bg: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.58));
+  --glass-hi: rgba(255,255,255,.95); --glass-lo: rgba(255,255,255,.5); --glass-shadow: 0 12px 32px -6px rgba(0,0,0,.2), 0 2px 6px rgba(0,0,0,.06);
+  --sheet-bg: rgba(248,248,250,.86);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #000000; --card: #1c1c1e; --fg: #ffffff; --muted: #98989f; --line: #38383a; --sep: rgba(84,84,88,.6); --scrim: rgba(0,0,0,.5);
+  --accent: #0a84ff; --on-accent: #ffffff; --bad: #ff6961; --warn: #ffb340; --warn-soft: #3d2a12; --good: #30d158;
+  --g-climb: #ff9f0a; --g-strength: #0a84ff; --g-fingers: #bf5af2; --g-cardio: #30d158; --g-rest: #48484a;
+  --g-climb-soft: #3d2a12; --g-strength-soft: #16264a; --g-fingers-soft: #34203f; --g-cardio-soft: #123b1f; --g-rest-soft: #2c2c2e;
+  --g-climb-ink: #ffb340; --g-strength-ink: #7aa7ff; --g-fingers-ink: #da8fff; --g-cardio-ink: #30d158;
+  --glass-bg: linear-gradient(180deg, rgba(58,58,62,.42), rgba(44,44,48,.58));
+  --glass-hi: rgba(255,255,255,.3); --glass-lo: rgba(255,255,255,.12); --glass-shadow: 0 12px 32px -6px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
+  --sheet-bg: rgba(28,28,30,.86); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #000000; --card: #1c1c1e; --fg: #ffffff; --muted: #98989f; --line: #38383a; --sep: rgba(84,84,88,.6); --scrim: rgba(0,0,0,.5);
+  --accent: #0a84ff; --on-accent: #ffffff; --bad: #ff6961; --warn: #ffb340; --warn-soft: #3d2a12; --good: #30d158;
+  --g-climb: #ff9f0a; --g-strength: #0a84ff; --g-fingers: #bf5af2; --g-cardio: #30d158; --g-rest: #48484a;
+  --g-climb-soft: #3d2a12; --g-strength-soft: #16264a; --g-fingers-soft: #34203f; --g-cardio-soft: #123b1f; --g-rest-soft: #2c2c2e;
+  --g-climb-ink: #ffb340; --g-strength-ink: #7aa7ff; --g-fingers-ink: #da8fff; --g-cardio-ink: #30d158;
+  --glass-bg: linear-gradient(180deg, rgba(58,58,62,.42), rgba(44,44,48,.58));
+  --glass-hi: rgba(255,255,255,.3); --glass-lo: rgba(255,255,255,.12); --glass-shadow: 0 12px 32px -6px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.3);
+  --sheet-bg: rgba(28,28,30,.86); color-scheme: dark; }
+body { letter-spacing: -.01em; }
+
+/* Lifts list: a small trend line per exercise. */
+.exrow { grid-template-columns: minmax(0, 1fr) 56px auto; align-items: center; }
+.exrow .spk { width: 56px; height: 22px; display: block; overflow: visible; }
+.exrow .spk path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
 .tab .ti { display: none; }
 #add .add-ic { display: none; }
+.sheet-x { display: none; }
+#sheetBack { display: none; }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 button, .cell { touch-action: manipulation; }
+
 @media (max-width: 700px), (display-mode: standalone) {
   html, body { overscroll-behavior-y: none; }
-  html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 76px); }
+  body.sheet-open { overflow: hidden; }
   button, .cell, .tab, .legend, .dow, .stat { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .wrap { padding-top: 0; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); gap: 16px; }
+  .wrap { padding-top: 12px; padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); gap: 16px; }
+  body::after { content: ""; position: fixed; left: 0; right: 0; top: 0; z-index: 9; pointer-events: none;
+    height: calc(env(safe-area-inset-top, 0px) + 18px); background: linear-gradient(var(--bg) 45%, transparent); }
 
-  header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 15; flex-wrap: nowrap; align-items: center;
-    margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 10px max(16px, env(safe-area-inset-left, 0px));
-    background: var(--bg); background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
-    border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+  /* ---- the glass material ---- */
+  .tabs, #add, .nav button, .sheet-x {
+    position: relative; isolation: isolate; border: 0;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(10px) saturate(190%) brightness(1.06); backdrop-filter: blur(10px) saturate(190%) brightness(1.06);
+    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 var(--glass-lo), inset 0 -10px 16px -10px var(--glass-lo),
+      inset 0 10px 14px -12px var(--glass-hi), var(--glass-shadow); }
+  .tabs::before, #add::before, .nav button::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(135deg, var(--glass-hi), transparent 40%, transparent 62%, var(--glass-lo));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .tabs::after, #add::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(140px 60px at 28% 0%, rgba(255,255,255,.5), transparent 70%); mix-blend-mode: soft-light; }
+
+  /* ---- large title ---- */
+  header.top { flex-wrap: nowrap; align-items: flex-end; padding: 0 4px; }
   .top-t { min-width: 0; }
-  header.top h1 { font-size: 1.35rem; line-height: 1.2; }
-  header.top .sub { font-size: .78rem; margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #add { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 40%, transparent); }
+  header.top h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; }
+  header.top .sub { font-size: .95rem; margin-top: 2px; }
+
+  /* ---- floating tab bar + separate + button ---- */
+  .tabs { position: fixed; z-index: 20; top: auto; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 76px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); height: 64px; padding: 5px; gap: 0; border-radius: 999px; }
+  .tab { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; border-radius: 999px; font-size: .68rem; font-weight: 600; color: var(--fg); background: transparent; box-shadow: none; }
+  .tab .ti { display: block; width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tab .ti .tf { fill: currentColor; stroke: none; }
+  .tab[aria-selected="true"] { color: var(--accent); background: color-mix(in srgb, var(--card) 70%, transparent);
+    box-shadow: inset 0 1px 0 var(--glass-hi), 0 1px 4px rgba(0,0,0,.06); }
+  #add { position: fixed; z-index: 21; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+    width: 64px; height: 64px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, transparent), color-mix(in srgb, var(--accent) 92%, transparent)); }
   #add[hidden] { display: none !important; }
-  #add .add-ic { display: block; font-size: 1.7rem; font-weight: 600; line-height: 1; margin-top: -2px; }
+  #add .add-ic { display: block; font-size: 2.1rem; font-weight: 400; line-height: 1; margin-top: -3px; }
   #add .add-tx { display: none; }
 
-  .tabs { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 20; border-radius: 0; gap: 0;
-    padding: 6px max(8px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px));
-    background: var(--card); background: color-mix(in srgb, var(--card) 86%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px);
-    border-top: 1px solid var(--line); box-shadow: none; }
-  .tab { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 50px; border-radius: 12px; font-size: .68rem; font-weight: 700; letter-spacing: .01em; color: var(--muted); }
-  .tab .ti { display: block; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .tab .ti .tf { fill: currentColor; stroke: none; }
-  .tab[aria-selected="true"] { background: transparent; box-shadow: none; color: var(--accent); }
-  .tab[aria-selected="true"] .ti { stroke-width: 2.2; }
+  /* ---- month: glass controls, summary cards, Calendar-app days ---- */
+  .legend { font-size: .78rem; gap: 4px 12px; padding: 0 4px; }
+  .monthbar { padding: 0 4px; }
+  .monthbar h2 { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+  .nav { gap: 6px; flex: none; }
+  .nav button { width: 44px; height: 44px; border-radius: 50%; color: var(--fg); font-size: 1.25rem; font-weight: 500; }
+  .nav button.today-btn { width: auto; padding: 0 16px; border-radius: 999px; font-size: .95rem; font-weight: 600; }
+  .nav button:disabled { opacity: .4; }
+  .stats { gap: 8px; }
+  .stat { border: 0; border-radius: 20px; padding: 10px 12px; }
+  .stat b { font-family: var(--display); font-weight: 700; font-size: 1.45rem; letter-spacing: -.02em; }
+  .stat span { font-size: .72rem; }
+  .grid { background: var(--card); border-radius: 28px; padding: 12px 6px 8px; gap: 2px 0; }
+  .dow { font-size: .68rem; letter-spacing: 0; padding: 2px 0 6px; }
+  .cell, .cell[style] { background: transparent !important; border: 0; border-radius: 0; aspect-ratio: auto !important; min-height: 50px; padding: 2px 0 4px;
+    align-items: center; justify-content: flex-start; gap: 3px; overflow: visible; }
+  .cell .num { position: relative; justify-content: center; width: 38px; height: 38px; border-radius: 50%; font-family: var(--display); font-size: 1.05rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .cell[style*="climb-soft"] .num { background: var(--g-climb-soft); color: var(--g-climb-ink); font-weight: 600; }
+  .cell[style*="strength-soft"] .num { background: var(--g-strength-soft); color: var(--g-strength-ink); font-weight: 600; }
+  .cell[style*="fingers-soft"] .num { background: var(--g-fingers-soft); color: var(--g-fingers-ink); font-weight: 600; }
+  .cell[style*="cardio-soft"] .num { background: var(--g-cardio-soft); color: var(--g-cardio-ink); font-weight: 600; }
+  .cell .star { position: absolute; top: -3px; right: -3px; font-size: .62rem; color: var(--g-climb); }
+  .cell .lbl { display: none !important; }
+  .cell .marks { justify-content: center; gap: 3px; height: 5px; }
+  .cell .marks i { flex: none; width: 5px; height: 5px; border-radius: 50%; }
+  .cell.is-today { border: 0; }
+  .cell.is-today .num { color: var(--accent); font-weight: 700; }
+  .cell.sel { box-shadow: none; }
+  .cell.sel .num { background: var(--fg); color: var(--bg); font-weight: 600; }
+  .cell.sel.is-today .num { background: var(--accent); color: #fff; }
+  .cell.future { opacity: .45; }
+  .cell.streak::after { display: none; }
+  .cell:focus-visible { outline: none; }
+  .cell:focus-visible .num { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .note { display: none !important; }
 
-  /* Press feedback instead of hover. */
+  /* ---- cards and lists ---- */
+  .exlist, .hist, .sends, .lastcard, .chartcard, .bcard { border: 0; border-radius: 22px; }
+  .exrow, .hrow, .srow { border-top: .5px solid var(--sep); }
+  .exrow:first-child, .hrow:first-child, .srow:first-child { border-top: 0; }
+  .exrow { padding: 12px 16px; }
+  .sec-h { text-transform: none; letter-spacing: -.01em; font-size: 1.2rem; font-weight: 700; color: var(--fg); padding: 4px 4px 0; }
+  .search { border: 0; border-radius: 999px; background: color-mix(in srgb, var(--muted) 16%, transparent); padding: 10px 16px; }
+  .pill { border-radius: 999px; padding: 3px 10px; }
+  .addbtn { border-radius: 999px; }
+  .bcard.due { box-shadow: inset 0 0 0 1.5px var(--warn); }
+
+  /* ---- the day opens as a glass sheet ---- */
+  #detail { position: fixed; z-index: 40; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    max-height: min(80vh, 680px); overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 38px; padding: 10px 20px 24px;
+    background: var(--sheet-bg); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 .5px var(--glass-lo), 0 -8px 40px rgba(0,0,0,.18);
+    transform: translateY(calc(100% + 40px)); visibility: hidden; transition: transform .34s cubic-bezier(.2,.9,.25,1), visibility 0s linear .34s; }
+  #detail::before { content: ""; justify-self: center; width: 38px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+  #detail:focus { outline: none; }
+  body.sheet-open #detail { transform: none; visibility: visible; transition: transform .34s cubic-bezier(.2,.9,.25,1), visibility 0s; }
+  #detail .dhead:first-of-type { padding-right: 48px; min-height: 36px; align-items: center; }
+  #detail .date { font-size: .95rem; font-weight: 600; color: var(--fg); }
+  #detail .entry { background: var(--card); border-radius: 22px; padding: 14px 16px; }
+  #detail .entry + .entry { border-top: 0; margin-top: 2px; }
+  #detail .entry h3 { font-size: 1.35rem; letter-spacing: -.02em; }
+  #detail td { border-top: .5px solid var(--sep); padding: 8px 0; }
+  .sheet-x { display: grid; place-items: center; position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; color: var(--fg); cursor: pointer; z-index: 2; }
+  .sheet-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+  .toCal { display: none !important; }
+  #sheetBack { display: block; position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+  body.sheet-open #sheetBack { opacity: 1; pointer-events: auto; }
+
+  /* ---- log form as a glass sheet (core.js injects .qa later, so these carry extra weight) ---- */
+  html body .qa { background: var(--sheet-bg); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+    border-radius: 38px 38px 0 0; box-shadow: inset 0 1px 0 var(--glass-hi), 0 -8px 40px rgba(0,0,0,.2); gap: 16px; }
+  html body .qa input, html body .qa textarea { background: var(--card); border: 0; border-radius: 14px; }
+  html body .qa .qa-tag { border: 0; background: var(--card); height: 36px; padding: 0 14px; font-weight: 600; }
+  html body .qa .qa-tag[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  html body .qa .qa-rep { border: 0; background: var(--card); border-radius: 16px; }
+  html body .qa button.qa-primary, html body .qa button.qa-ghost { border-radius: 999px; padding: 11px 20px; }
+  html body .qa button.qa-ghost { border: 0; background: color-mix(in srgb, var(--muted) 16%, transparent); }
+
+  /* ---- press feedback ---- */
   button { transition: transform .12s ease, opacity .12s ease; }
-  button:active:not(:disabled) { transform: scale(.96); opacity: .85; }
-  .tab:active { transform: scale(.92); }
-  .cell:active { transform: scale(.93); }
-
-  /* Comfortable touch targets. */
-  .nav button { width: 44px; height: 44px; }
-  .nav button.today-btn { width: auto; }
-  .detail { border-radius: 16px; }
+  button:active:not(:disabled) { transform: scale(.96); }
+  .tab:active, #add:active { transform: scale(.92); }
+  .cell:active .num { transform: scale(.9); }
   #signout { padding-bottom: 8px; }
 }
+@media (prefers-reduced-motion: reduce) { #detail, #sheetBack, button { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -315,6 +447,8 @@ button, .cell { touch-action: manipulation; }
   function renderDetail() {
     var box = document.getElementById('detail'); box.textContent = '';
     var dt = state.sel, ds = state.map[dt] || [];
+    box.appendChild(h('button', { type: 'button', class: 'sheet-x', 'aria-label': 'Close', onclick: function () { closeSheet(); } },
+      svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svgEl('path', { d: 'M6 6l12 12M18 6L6 18' }))));
     box.appendChild(h('div', { class: 'dhead' }, h('span', { class: 'date', text: J.fmt(dt, { dow: true, year: true }) }),
       api && api.db && dt <= J.addDays(J.today(), 7) ? h('button', { type: 'button', class: 'addbtn small', text: ds.length ? 'Add to this day' : 'Log this day', onclick: function (ev) { J.openAdd(api, { date: dt, returnFocus: ev.currentTarget }); } }) : null));
     if (state.failed && !state.loaded) { box.appendChild(h('p', { class: 'emptyday', text: state.failed })); return; }
@@ -324,7 +458,26 @@ button, .cell { touch-action: manipulation; }
     if (window.innerWidth < 700) box.appendChild(h('button', { type: 'button', class: 'toCal', text: '↑ Back to the month', onclick: function () { var c = document.querySelector('.cell.sel'); if (c) { c.scrollIntoView({ block: 'center', behavior: smooth() }); c.focus({ preventScroll: true }); } } }));
   }
   function smooth() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
+  // Phones and the home-screen app show the day as a sheet; desktop keeps it inline under the month.
+  var SHEET_MQ = window.matchMedia('(max-width: 700px), (display-mode: standalone)');
+  function sheetMode() { return SHEET_MQ.matches; }
+  var sheetBack = h('div', { id: 'sheetBack', 'aria-hidden': 'true', onclick: function () { closeSheet(); } });
+  document.body.appendChild(sheetBack);
+  function openSheet() {
+    document.body.classList.add('sheet-open');
+    var box = document.getElementById('detail'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    box.scrollTop = 0; box.focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    if (!document.body.classList.contains('sheet-open')) return;
+    document.body.classList.remove('sheet-open');
+    var box = document.getElementById('detail'); box.removeAttribute('role'); box.removeAttribute('aria-modal');
+    var c = document.querySelector('.cell.sel'); if (c) c.focus({ preventScroll: true });
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.querySelector('.qa-backdrop')) closeSheet(); });
+  SHEET_MQ.addEventListener && SHEET_MQ.addEventListener('change', function () { if (!sheetMode()) closeSheet(); });
   function revealDetail() {
+    if (sheetMode()) { openSheet(); return; }
     if (window.innerWidth >= 700) return;
     var box = document.getElementById('detail');
     var r = box.getBoundingClientRect();
@@ -362,10 +515,18 @@ button, .cell { touch-action: manipulation; }
   // ---------- lifts ----------
   function ago(n) { return n === 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; }
   function openExercise(key) { state.ex = key; setTab('lifts'); }
+  // Tiny trend of each session's estimated max (last 12), for the Lifts list.
+  function spark(e) {
+    var v = e.sessions.filter(function (s) { return s.value != null && s.value > 0; }).slice(0, 12).reverse().map(function (s) { return s.value; });
+    if (v.length < 2) return h('span', { 'aria-hidden': 'true' });
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), span = hi - lo || 1;
+    var d = v.map(function (x, i) { return (i ? 'L' : 'M') + (2 + i * 52 / (v.length - 1)).toFixed(1) + ' ' + (19 - (x - lo) / span * 16).toFixed(1); }).join(' ');
+    return svgEl('svg', { class: 'spk', viewBox: '0 0 56 22', 'aria-hidden': 'true' }, svgEl('path', { d: d }));
+  }
   function exRow(e) {
     var last = e.sessions[0];
     return h('button', { type: 'button', class: 'exrow', onclick: function () { state.ex = e.key; renderLifts(); window.scrollTo(0, 0); } },
-      h('span', { class: 'nm', text: e.label }), h('span', { class: 'top', text: last.top ? L.fmtSet(last.top, e.kind) : '' }),
+      h('span', { class: 'nm', text: e.label }), spark(e), h('span', { class: 'top', text: last.top ? L.fmtSet(last.top, e.kind) : '' }),
       h('span', { class: 'meta', text: e.sessions.length + (e.sessions.length === 1 ? ' session' : ' sessions') + ' · last ' + J.fmt(last.date) }));
   }
   function renderLifts() {
