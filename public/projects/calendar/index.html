@@ -201,7 +201,7 @@ button, .cell { touch-action: manipulation; }
 .nav button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
 .back svg { width: 13px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .back { display: inline-flex; align-items: center; gap: 4px; }
-.navbar, .tab-ind { display: none; }
+.tab-ind { display: none; }
 @keyframes pIn { from { opacity: 0; transform: translate3d(var(--from, 0px), 0, 0); } }
 .panel.enter { animation: pIn .42s cubic-bezier(.2,.9,.25,1); }
 @keyframes pop { 0% { transform: scale(.78); } 100% { transform: none; } }
@@ -216,7 +216,7 @@ button, .cell { touch-action: manipulation; }
   button, .cell, .tab, .legend, .dow, .stat { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .wrap { overflow-x: clip; padding-top: 12px; padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); gap: 16px; animation: fadeIn .35s ease; }
   body::after { content: ""; position: fixed; left: 0; right: 0; top: 0; z-index: 9; pointer-events: none;
-    height: calc(env(safe-area-inset-top, 0px) + 18px); background: linear-gradient(var(--bg) 45%, transparent); }
+    height: env(safe-area-inset-top, 0px); background: var(--bg); }
 
   /* ---- the glass material ---- */
   .tabs, #add, .nav button, .sheet-x {
@@ -234,21 +234,15 @@ button, .cell { touch-action: manipulation; }
     content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
     background: radial-gradient(140px 60px at 28% 0%, rgba(255,255,255,.5), transparent 70%); mix-blend-mode: soft-light; }
 
-  /* ---- large title, and the small title that takes over once it scrolls away ---- */
+  /* ---- large title ---- */
   header.top { flex-wrap: nowrap; align-items: flex-end; padding: 0 4px; }
   .top-t { min-width: 0; }
   header.top h1 { font-size: 2.1rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; }
   header.top .sub { font-size: .95rem; margin-top: 2px; }
-  .navbar { display: flex; position: fixed; z-index: 12; top: 0; left: 0; right: 0; justify-content: center; align-items: center; pointer-events: none;
-    padding: env(safe-area-inset-top, 0px) 70px 8px; height: calc(env(safe-area-inset-top, 0px) + 58px); box-sizing: border-box;
-    background: linear-gradient(var(--bg) 66%, color-mix(in srgb, var(--bg) 0%, transparent)); opacity: 0; transition: opacity .22s ease; }
-  .navbar span { font-weight: 600; font-size: 1.02rem; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateY(8px); transition: transform .3s cubic-bezier(.2,.9,.25,1); }
-  .navbar.on { opacity: 1; }
-  .navbar.on span { transform: none; }
 
   /* ---- floating tab bar with a sliding selection bubble, and a separate + button ---- */
   .tabs { position: fixed; z-index: 20; top: auto; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 76px);
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); height: 64px; padding: 5px; gap: 0; border-radius: 999px; }
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 13px); height: 64px; padding: 5px; gap: 0; border-radius: 999px; }
   .tab-ind { display: block; position: absolute; z-index: 0; left: 0; top: 5px; bottom: 5px; width: var(--w, 0px); border-radius: 999px; pointer-events: none;
     transform: translate3d(var(--x, 0px), 0, 0); background: var(--tab-sel); box-shadow: inset 0 1px 0 var(--glass-lo);
     transition: transform .55s cubic-bezier(.3,1.35,.45,1), width .45s cubic-bezier(.3,1.2,.45,1); }
@@ -394,7 +388,6 @@ button, .cell { touch-action: manipulation; }
 </style>
 </head>
 <body>
-<div class="navbar" aria-hidden="true"><span id="navTitle">Training Calendar</span></div>
 <div class="wrap">
   <header class="top">
     <div class="top-t"><h1>Training Calendar</h1><p class="sub" id="sub">Loading your sessions…</p></div>
@@ -624,7 +617,6 @@ button, .cell { touch-action: manipulation; }
     if (!(opts && opts.keepScroll)) window.scrollTo(0, 0);
     placeInd();
     if (prevTab !== name && !(opts && opts.noAnim)) enter(document.getElementById('p-' + name), 'enter', TABS.indexOf(name) > TABS.indexOf(prevTab) ? 36 : -36);
-    updateNavbar();
   }
   TABS.forEach(function (t, i) {
     var b = document.getElementById('t-' + t);
@@ -642,11 +634,11 @@ button, .cell { touch-action: manipulation; }
   var liftsScroll = 0;
   function pushExercise(key) {
     liftsScroll = window.scrollY; state.ex = key; renderLifts(); window.scrollTo(0, 0);
-    enter(document.getElementById('p-lifts'), 'push'); updateNavbar();
+    enter(document.getElementById('p-lifts'), 'push');
   }
   function popExercise() {
     state.ex = null; renderLifts(); window.scrollTo(0, liftsScroll);
-    enter(document.getElementById('p-lifts'), 'pop'); updateNavbar();
+    enter(document.getElementById('p-lifts'), 'pop');
   }
   // Swipe right from the left edge to go back from an exercise, like iOS.
   (function () {
@@ -938,16 +930,6 @@ button, .cell { touch-action: manipulation; }
     if (s === 'nodb' || s === 'error-empty') { state.failed = J.STATE_TEXT[s]; renderDetail(); if (state.tab !== 'calendar') setTab(state.tab, { noHash: true, keepScroll: true }); }
     if (s === 'revoked-stale') renderDetail();
   }
-  // Large title collapses into a small centred one as it scrolls under the top edge.
-  var navbar = document.querySelector('.navbar'), navTitle = document.getElementById('navTitle'), h1 = document.querySelector('header.top h1');
-  function updateNavbar() {
-    var ex = state.tab === 'lifts' && state.ex && state.idx[state.ex];
-    navTitle.textContent = ex ? ex.label : 'Training Calendar';
-    var ref = ex ? document.querySelector('#p-lifts .exhead h2') : h1;
-    var limit = ref ? ref.getBoundingClientRect().bottom + window.scrollY - 40 : 80;
-    navbar.classList.toggle('on', window.scrollY > limit);
-  }
-  window.addEventListener('scroll', updateNavbar, { passive: true });
   // iOS only shows :active press states when a touch listener exists.
   document.addEventListener('touchstart', function () {}, { passive: true });
   renderMonth(); renderDetail();
