@@ -16,11 +16,11 @@ export const INDEX = [
   { label: 'Sandbox', desc: 'fun new projects hosted on this site', items: [
     { name: 'Training calendar', note: 'my training plan', url: '/sandbox/calendar/' },
   ] },
-  { label: 'Paper world', desc: 'this little world, and how it was made', world: true, items: [
-    { name: 'Change ride', note: 'or press space', act: 'ride' },
-    { name: 'Reset', note: 'back to the start', act: 'reset' },
-    { name: 'View card', note: 'ride straight onto it', act: 'card' },
-    { name: 'The making of', note: 'every round so far · or press c', act: 'chronicle' },
+  { label: 'Paper world', desc: 'a little controller for this world', pad: true, items: [
+    { name: 'A', note: 'jump', act: 'jump' },
+    { name: 'B', note: 'boost', act: 'boost' },
+    { name: 'Select', note: 'switch cart', act: 'ride' },
+    { name: 'Start', note: 'the story', act: 'chronicle' },
   ] },
   { label: 'Socials', items: CARD.links.map((l) => ({ name: l.label[0].toUpperCase() + l.label.slice(1), note: l.text, url: l.url })) },
 ];
@@ -133,7 +133,85 @@ const CSS = `
 .v5 .ix-l>div{overflow:visible}
 .v5 .ix-a{height:26px;padding:0;align-items:flex-end;padding-bottom:3px;font:400 17px 'Cormorant Garamond',Georgia,serif}
 .v5 .ix-a i{font:italic 400 14px 'Cormorant Garamond',Georgia,serif}
+/* the paper world's game pad: d-pad = card / flip / taunt / emote (unlabelled), A hops, B boosts, select switches carts, start opens the story */
+.ix-pad{position:relative;height:184px;margin-top:8px;border-radius:12px 12px 38px 12px;background:linear-gradient(#f1eee7,#e6e2d8);border:1px solid rgba(60,58,52,.17);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -3px 0 rgba(60,58,52,.05),0 8px 16px -12px rgba(40,35,25,.55);font-family:Inter,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+.ix-pad button{position:absolute;touch-action:none}
+.ix-pad .pad-brand{position:absolute;left:0;right:0;top:12px;text-align:center;font:italic 500 15px 'Cormorant Garamond',Georgia,serif;letter-spacing:.06em;color:#8d887e}
+.ix-pad .pad-brand b{font:500 8px Inter,sans-serif;letter-spacing:.3em;vertical-align:2px;margin-left:5px;color:#a39e94}
+.ix-pad .pad-ab{position:absolute;right:16px;top:50px;width:112px;height:96px;transform:rotate(-24deg);transform-origin:50% 50%}
+.ix-pad .pad-ab::before{content:'';position:absolute;left:4px;right:4px;top:30px;height:50px;border-radius:26px;background:rgba(60,58,52,.07)}
+.ix-pad .pad-btn{width:42px;height:42px;border-radius:50%!important;background:radial-gradient(circle at 40% 35%,#c97c68,#ad5f4c)!important;box-shadow:0 3px 0 #8c4a3b,0 5px 8px -4px rgba(40,35,25,.6);color:rgba(255,255,255,.88)!important;font:600 13px Inter,sans-serif!important;text-align:center!important;transition:transform .06s,box-shadow .06s}
+.ix-pad .pad-btn[data-pad=boost]{left:8px;top:34px}
+.ix-pad .pad-btn[data-pad=jump]{right:8px;top:34px}
+.ix-pad .pad-lab{position:absolute;top:82px;width:58px;text-align:center;font:italic 400 14px 'Cormorant Garamond',Georgia,serif;color:#6f6b63;pointer-events:none}
+.ix-pad .pad-lab.b{left:0}.ix-pad .pad-lab.a{right:0}
+.ix-pad .pad-ss{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:flex;align-items:center;gap:12px}
+.ix-pad .pad-grille{position:absolute;right:20px;bottom:14px;display:flex;gap:5px;transform:rotate(-24deg)}
+.ix-pad .pad-grille i{width:3px;height:22px;border-radius:2px;background:rgba(60,58,52,.13)}
+.ix-pad button.on{transform:translateY(2px);box-shadow:0 0 0 #2f2d29}
+.ix-pad .pad-btn.on{transform:translateY(2px);box-shadow:0 1px 0 #8c4a3b,0 2px 4px -3px rgba(40,35,25,.6)}
+.ix-pad button:focus-visible{outline:1px solid rgba(60,58,52,.45);outline-offset:3px}
+.v5 .ix-g.pad{padding-top:30px}
+.v5 .ix-g.pad .ix-pad{margin-top:14px;height:178px}
+/* select + start: charcoal keys like the d-pad, each set into a soft recessed well pressed into the body */
+.ix-pad .pad-ss>div{position:relative;display:grid;place-items:center;height:22px}
+.ix-pad .pad-ss>div::before{content:'';position:absolute;inset:0;border-radius:11px;background:linear-gradient(rgba(60,58,52,.1),rgba(60,58,52,.04));box-shadow:inset 0 1.5px 2px rgba(40,35,25,.28),0 1px 0 rgba(255,255,255,.85)}
+.ix-pad .ss-ride{width:46px}.ix-pad .ss-chronicle{width:26px}
+.ix-pad .pad-pill{position:relative!important;transition:transform .07s,box-shadow .07s,filter .07s}
+.ix-pad .pad-pill[data-pad=ride]{width:30px;height:8px;margin-top:-2px;border-radius:4px!important;background:linear-gradient(#57544d,#3d3a35)!important;box-shadow:0 2px 0 #2a2824,inset 0 1px 0 rgba(255,255,255,.16)}
+.ix-pad .pad-pill[data-pad=ride].on{transform:translateY(2px);box-shadow:0 0 0 #2a2824,inset 0 1px 0 rgba(255,255,255,.1)}
+.ix-pad .pad-pill[data-pad=chronicle]{width:11px;height:13px;margin:-2px 0 0 3px;background:linear-gradient(#57544d,#3d3a35)!important;clip-path:polygon(0 0,100% 50%,0 100%);filter:drop-shadow(0 2px 0 #2a2824)}
+.ix-pad .pad-pill[data-pad=chronicle].on{transform:translateY(2px);filter:none}
+
+/* the thumbstick: a charcoal cap in a recessed well, same family as select/start */
+.ix-pad .pad-joy{position:absolute;left:22px;top:52px;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 50% 40%,rgba(60,58,52,.05),rgba(60,58,52,.13));box-shadow:inset 0 2px 4px rgba(40,35,25,.3),0 1px 0 rgba(255,255,255,.9);touch-action:none;cursor:grab}
+.ix-pad .pad-joy::before{content:'';position:absolute;inset:14px;border-radius:50%;border:1px dashed rgba(60,58,52,.12)}
+.ix-pad .pad-knob{position:absolute;left:21px;top:21px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 45% 35%,#5d5a53,#3a3833 70%);box-shadow:0 3px 0 #2a2824,0 6px 10px -4px rgba(40,35,25,.6),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .14s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
+.ix-pad .pad-knob::after{content:'';position:absolute;inset:9px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,255,255,.06) 0 1px,transparent 1px 4px)}
+.ix-pad .pad-joy.on{cursor:grabbing}.ix-pad .pad-joy.on .pad-knob{transition:none}
+
+/* the rest of the shell in the same language: bevelled body, embossed title, keys sitting in recessed wells */
+.ix-pad{background:linear-gradient(170deg,#f3f0e9,#e5e1d7)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -2px 3px rgba(60,58,52,.08),0 1px 0 rgba(60,58,52,.08),0 10px 18px -12px rgba(40,35,25,.6)!important}
+.ix-pad .pad-brand{color:#a39e94;text-shadow:0 1px 0 rgba(255,255,255,.9),0 -1px 0 rgba(60,58,52,.12)}
+.ix-pad .pad-brand b{color:#b3aea4;text-shadow:0 1px 0 rgba(255,255,255,.9)}
+.ix-pad .pad-ab::before{top:28px;height:54px;border-radius:28px;background:linear-gradient(rgba(60,58,52,.1),rgba(60,58,52,.04));box-shadow:inset 0 2px 3px rgba(40,35,25,.26),0 1px 0 rgba(255,255,255,.85)}
+.ix-pad .pad-btn{background:radial-gradient(circle at 42% 32%,#d58a75,#b4644f 62%,#9f5442)!important;box-shadow:0 3px 0 #82432f,0 5px 7px -3px rgba(40,35,25,.55),inset 0 1px 0 rgba(255,255,255,.28)!important;color:rgba(255,248,240,.92)!important;text-shadow:0 -1px 0 rgba(90,40,30,.45)}
+.ix-pad .pad-btn.on{transform:translateY(2px);box-shadow:0 1px 0 #82432f,0 2px 3px -2px rgba(40,35,25,.55),inset 0 1px 2px rgba(60,20,10,.25)!important}
+.ix-pad .pad-grille i{width:4px;height:24px;border-radius:3px;background:rgba(60,58,52,.12);box-shadow:inset 0 1.5px 2px rgba(40,35,25,.3),0 1px 0 rgba(255,255,255,.85)}
+
+/* phones: on the Paper world tab the card file shrinks to a low bar that is just the pad, full width */
+@media (max-width:520px){
+  .ix-pad .pad-joy{left:16px;top:23px}
+  .ix-pad .pad-ab{right:0;top:18px}
+  .v5 .ix-panel{transition:height .35s cubic-bezier(.2,.8,.2,1)}
+  .v5 .ix-g{transition:transform .55s cubic-bezier(.2,.9,.3,1.15),opacity .3s,height .35s cubic-bezier(.2,.8,.2,1)}
+  .v5 .ix-panel:has(.ix-g.pad.on){width:calc((100vw - 32px) / 1.15);height:178px}
+  .v5 .ix-panel:has(.ix-g.pad.on) .ix-g{height:150px}
+  .v5 .ix-panel:has(.ix-g.pad.on) .ix-g:not(.on) .ix-l{visibility:hidden}
+  .v5 .ix-g.pad{background:#fbfaf6;padding:8px}
+  .v5 .ix-g.pad::before,.v5 .ix-g.pad .ix-d{display:none}
+  .v5 .ix-g.pad .ix-pad{margin:0;height:132px;border-radius:12px 12px 30px 12px}
+  .ix-pad .pad-brand{display:none}
+  .ix-pad .pad-ss{left:50%;top:12px;bottom:auto;gap:7px}
+      .ix-pad .pad-grille{display:none}
+}
 `;
+
+// a little handheld: d-pad on the left, B and A on the right, select and start below
+const pad = (items) => {
+  const it = Object.fromEntries(items.map((x) => [x.act, x]));
+  const ss = (k, lab) => it[k] ? `<div class="ss-${k}"><button class="pad-pill" data-pad="${k}" aria-label="${lab}: ${it[k].note}"></button></div>` : '';
+  return `<div class="ix-pad">
+    <div class="pad-brand">paper world<b>pocket</b></div>
+    <div class="pad-joy" role="application" aria-label="steer"><div class="pad-knob"></div></div>
+    <div class="pad-ab">
+      ${it.boost ? '<button class="pad-btn" data-pad="boost" aria-label="B: boost">B</button>' : ''}
+      ${it.jump ? '<button class="pad-btn" data-pad="jump" aria-label="A: jump">A</button>' : ''}
+    </div>
+    <div class="pad-ss">${ss('ride', 'select')}${ss('chronicle', 'start')}</div>
+    <div class="pad-grille"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>`;
+};
 
 export function mountIndex(variant = 1, { data = INDEX, actions = {} } = {}) {
   // the world tools only where there is a world, and only the ones this page can do
@@ -143,9 +221,9 @@ export function mountIndex(variant = 1, { data = INDEX, actions = {} } = {}) {
   const root = document.createElement('div'); root.className = `ix v${variant}`;
   const ext = (u) => /^https?:/.test(u);
   const groups = data.map((g, i) => `
-    <div class="ix-g${variant === 5 && i === 0 ? ' on' : ''}" style="--i:${i};--r:${data.length - 1 - i};--z:${i + 1}">
-      <button class="ix-h${variant === 3 ? ' ix-paper' : ''}" data-r="${ROMAN[i]}" aria-expanded="${variant === 5 && i === 0}">${g.label}${variant === 4 ? '<span class="ix-dots"></span>' : ''}<span class="ix-n">${g.items.length}</span></button>
-      <div class="ix-l"><div data-label="${g.label}">${g.desc ? `<span class="ix-d">${g.desc}</span>` : ''}${g.items.map((it, j) => `
+    <div class="ix-g${variant === 5 && i === 0 ? ' on' : ''}${g.pad ? ' pad' : ''}" style="--i:${i};--r:${data.length - 1 - i};--z:${i + 1}">
+      <button class="ix-h${variant === 3 ? ' ix-paper' : ''}" data-r="${ROMAN[i]}" aria-expanded="${variant === 5 && i === 0}">${g.label}${variant === 4 ? '<span class="ix-dots"></span>' : ''}${g.pad ? '' : `<span class="ix-n">${g.items.length}</span>`}</button>
+      <div class="ix-l"><div data-label="${g.label}">${g.desc ? `<span class="ix-d">${g.desc}</span>` : ''}${g.pad ? pad(g.items) : g.items.map((it, j) => `
         ${it.act ? `<button class="ix-a" style="--j:${j}" data-act="${it.act}"><b>${it.name}</b>${variant === 4 ? '<span class="ix-dots"></span>' : ''}<i>${it.note}</i><em>·</em></button>` : `<a class="ix-a" style="--j:${j}" href="${it.url}"${ext(it.url) ? ' target="_blank" rel="noopener"' : ''}><b>${it.name}</b>${variant === 4 ? '<span class="ix-dots"></span>' : ''}<i>${it.note}</i><em>${ext(it.url) || it.url.startsWith('mailto') ? '↗' : '→'}</em></a>`}`).join('')}
       </div></div>
     </div>`).join('');
@@ -187,6 +265,44 @@ export function mountIndex(variant = 1, { data = INDEX, actions = {} } = {}) {
     if (variant === 3 || variant === 5) root.querySelectorAll('.ix-g.on').forEach((o) => { o.classList.remove('on'); o.querySelector('.ix-h').setAttribute('aria-expanded', 'false'); });
     if (on || variant === 5) { g.classList.add('on'); h.setAttribute('aria-expanded', 'true'); } else { g.classList.remove('on'); h.setAttribute('aria-expanded', 'false'); }
   }));
+  // the pad: the thumbstick steers. Easter egg: hold select and push the stick
+  // up = view the card, down = flip it, left = taunt, right = emote (a tap of select on its own still switches carts)
+  const COMBO = { u: 'card', d: 'flip', l: 'taunt', r: 'emote' };
+  let selHeld = false, comboUsed = false, comboDir = null;
+  root.querySelectorAll('.pad-joy').forEach((jy) => {
+    const knob = jy.querySelector('.pad-knob'); let id = null;
+    const move = (e) => {
+      const r = jy.getBoundingClientRect(), z = r.width / (jy.offsetWidth || r.width), R = r.width / 2 - 10 * z; // z: the panel's zoom
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / R);
+      const x = (dx / d) * k, y = (-dy / d) * k;
+      knob.style.transform = `translate(${(x * R) / z}px, ${(-y * R) / z}px)`;
+      if (selHeld) { // the secret: flick the stick while select is down
+        actions.stick?.(0, 0);
+        const dir = k < 0.6 ? null : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'r' : 'l') : (y > 0 ? 'u' : 'd');
+        if (dir && dir !== comboDir) { comboUsed = true; actions[COMBO[dir]]?.(); }
+        comboDir = dir; return;
+      }
+      actions.stick?.(x, y);
+    };
+    jy.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; try { jy.setPointerCapture(id); } catch (_) {} jy.classList.add('on'); move(e); });
+    jy.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
+    const end = (e) => { if (e.pointerId !== id) return; id = null; comboDir = null; jy.classList.remove('on'); knob.style.transform = ''; actions.stick?.(0, 0); };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => jy.addEventListener(ev, end));
+  });
+  root.querySelectorAll('[data-pad]').forEach((b) => {
+    const f = actions[b.dataset.pad], instant = b.classList.contains('pad-btn');
+    if (!f) { b.disabled = true; return; }
+    if (b.dataset.pad === 'ride') { // select: a tap switches carts; held down, it's the shift key for the stick
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); selHeld = true; comboUsed = false; comboDir = null; b.classList.add('on'); });
+      const up = () => { if (!selHeld) return; selHeld = false; b.classList.remove('on'); if (!comboUsed) f(); };
+      ['pointerup', 'pointercancel'].forEach((ev) => b.addEventListener(ev, up));
+      b.addEventListener('click', (e) => { if (!e.detail) f(); }); // keyboard
+      return;
+    }
+    const flash = () => { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120); };
+    if (instant) b.addEventListener('pointerdown', (e) => { e.preventDefault(); flash(); f(); });
+    b.addEventListener('click', (e) => { if (instant && e.detail) return; flash(); if (b.dataset.pad === 'chronicle') setOpen(false); f(); });
+  });
   root.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => { const f = actions[b.dataset.act]; if (!f) return; if (b.dataset.act !== 'ride') setOpen(false); f(); }));
   // keep the world from reacting to taps on the menu, and close on outside click / Escape
   ['pointerdown', 'touchstart', 'wheel'].forEach((ev) => root.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }));

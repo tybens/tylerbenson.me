@@ -1,5 +1,5 @@
 // Overcast world: round 2. One configurable scene; each o*.html passes options.
-import { THREE, CARD_TINT, paperTexture, buildCard, buildLamp, makeInput, makeRide, makeFollow, cardLinks, makeRenderer, hud, run, demoInput, makeTracks, linkSheet } from './common.js';
+import { THREE, CARD_TINT, paperTexture, buildCard, buildLamp, makeInput, isTouch, makeRide, makeFollow, cardLinks, makeRenderer, hud, run, demoInput, makeTracks, linkSheet } from './common.js';
 import { RIDERS as RIDERS_V2 } from './riders.js';
 import { buildFlipCard, flipController, MODES } from './flip.js';
 import { mountIndex } from './index-menu.js';
@@ -44,6 +44,15 @@ export async function overcast(o) {
   const rack = o.rack ? (() => { const [x, z] = rot(o.rack.x, o.rack.z); const r = buildRack({ x, z, yaw: YAW + (o.rack.yaw || 0) }); scene.add(r); return r; })() : null;
   const rackPts = rack ? rack.userData.footprint.map((u) => ({ x: rack.position.x + u * Math.cos(rack.rotation.y), z: rack.position.z - u * Math.sin(rack.rotation.y), r: 0.07 })) : [];
   const spot = lamp.userData.spot; scene.add(spot.target); spot.target.position.set(0, 0, 0);
+  // the lamp switches off and on: bump into it, or click/tap it. A fat invisible hit shape makes the thin pole easy to hit.
+  const lampHit = new THREE.Group(); lamp.add(lampHit);
+  { const m = new THREE.MeshBasicMaterial(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, o.lamp.height + 0.3, 8), m); pole.position.y = (o.lamp.height + 0.3) / 2; pole.visible = false;
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), m); hd.position.copy(lamp.userData.headLocal); hd.visible = false; lampHit.add(pole, hd); }
+  const lampBase = { spot: spot.intensity, glow: lamp.userData.bulb.material.emissiveIntensity };
+  let lampOn = true, lampK = 1, lampFlick = 0, lampArmed = true, lampWob = 0, lampWobV = 0;
+  const toggleLamp = (push = 0) => { lampOn = !lampOn; lampFlick = lampOn ? 0.45 : 0; lampWobV += push; };
+  const lampRay = new THREE.Raycaster(), lampV2 = new THREE.Vector2();
+  const lampAt = (cx, cy) => { const r = renderer.domElement.getBoundingClientRect(); lampV2.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); lampRay.setFromCamera(lampV2, camera); return lampRay.intersectObject(lampHit, true).length > 0; };
 
   // rider
   const key = o.riderKey || 'rider';
@@ -78,29 +87,45 @@ export async function overcast(o) {
     ahead: 1.6, ...o.camera, look: 1.2,
     yaw: YAW, leash: o.leash ? { anchor: new THREE.Vector3(), ...o.leash } : null, read: readCfg,
   });
-  follow.portrait = o.portrait ?? 1.25;
+  follow.portrait = o.portrait ?? 1.25; follow.rigidPortrait = o.rigidPortrait || 0; // >0: stiffness of the phone camera
   if (o.leash) { const [ax, az] = rot(o.leash.x, o.leash.z); follow.anchor = new THREE.Vector3(ax, 0, az); follow.leashOpts = o.leash; }
-  const H = hud({ title: o.title, sub: o.sub, cycle: o.cycle, back: !o.chooser });
+  const H = hud({ title: o.title, sub: o.sub, cycle: o.cycle, back: !o.chooser, stick: o.stick });
   const flip = flipMode ? flipController({ card, renderer, camera, readCfg, platforms, getRider: () => rider, getRide: () => ride, flipped: Q.has('flipped') }) : null;
-  const tap = flip ? flip.tap : cardLinks(renderer, camera, card);
+  const tap0 = flip ? flip.tap : cardLinks(renderer, camera, card);
+  const tap = (x, y) => { if (lampAt(x, y)) { toggleLamp(0.6); return; } tap0(x, y); };
   const chooserUI = o.chooser ? chooser(o.chooser) : null;
-  const sheet = linkSheet();
+  const sheet = o.linkSheet === false ? () => {} : linkSheet(); // the DOM copy of the card's links, on narrow screens
+  let ixApi = null;
+  const secret = {}; // filled below: card / flip / taunt / emote, shared by the pad and the keyboard
   { // the discreet + index menu (concepts 1–5), with tools for the world itself
     const v = Q.get('index') ?? o.index;
     const placeAt = (x, z, h) => { // fresh ride state at a spot, as if you'd just arrived
       rider.position.set(x, 0, z); rider.rotation.set(0, 0, 0); ride = makeRide(rider, rideOpts()); ride.heading = h; ride.speed = 0; pop = 0;
     };
-    if (v && v !== '0') mountIndex(+v, { actions: {
+    Object.assign(secret, {
+      card: () => placeAt(card.position.x, card.position.z, YAW + (o.cardTilt || 0)),
+      flip: flip?.flip ? () => flip.flip() : null,
+      taunt: () => { spin = 0; ride.jump?.(); say(TAUNTS[tauntI++ % TAUNTS.length]); },
+      emote: () => { pop = 0.45; say(EMOTES[emoteI++ % EMOTES.length]); },
+    });
+    if (v && v !== '0') ixApi = mountIndex(+v, { actions: {
       ride: () => swapTo(rIdx + 1),
       reset: () => { const [x, z] = rot(0, o.startZ ?? -6.5); placeAt(x, z, YAW + (o.startTurn ?? 0)); },
       card: () => placeAt(card.position.x, card.position.z, YAW + (o.cardTilt || 0)),
       ...(chooserUI ? { chronicle: () => chooserUI.open() } : {}),
+      flip: secret.flip,
+      taunt: secret.taunt,
+      emote: secret.emote,
+      jump: () => { ride.jump?.(); H.hideHint(); },
+      boost: () => { ride.boost?.(); H.hideHint(); },
+      hold: (k, on) => input.hold(k, on),
+      stick: (x, y) => input.stickTo(x, y),
     } });
   }
   const simSecs = +new URLSearchParams(location.search).get('sim') || 0; let simClock = 0;
-  const input = demoInput(makeInput(renderer.domElement, { onTap: tap }), () => simClock * 1000);
+  const input = demoInput(makeInput(renderer.domElement, { onTap: tap, stick: o.stick }), () => simClock * 1000);
 
-  // swapping rides: rider picker (1-5), spacebar cycles, a small button on touch screens
+  // swapping rides: rider picker (1-5), spacebar cycles; the clothes rack and the index pad's select do it too
   let pop = 1;
   let rackArmed = true, rackSpeed = 0;
   const swapTo = (i) => {
@@ -112,22 +137,47 @@ export async function overcast(o) {
   };
   if (o.picker !== false) picker(RIDERS, rIdx, swapTo);
   if (o.cycle) {
-    addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); swapTo(rIdx + 1); H.hideHint(); } });
-    if (matchMedia('(pointer: coarse)').matches) {
-      const b = document.createElement('button'); b.setAttribute('aria-label', 'switch ride'); b.textContent = '↻';
-      Object.assign(b.style, { position: 'fixed', right: '16px', bottom: '22px', width: '40px', height: '40px', borderRadius: '50%', border: '1px solid rgba(60,56,50,.18)', background: 'rgba(251,249,245,.85)', color: 'rgba(50,48,44,.7)', font: '400 18px Inter,system-ui,sans-serif', boxShadow: '0 6px 14px -10px rgba(40,35,25,.5)', zIndex: 6, padding: 0, touchAction: 'manipulation' });
-      ['pointerdown', 'touchstart'].forEach((ev) => b.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }));
-      b.addEventListener('click', (e) => { e.stopPropagation(); swapTo(rIdx + 1); });
-      document.body.appendChild(b);
-    }
+    // space is select: a tap switches rides; held, the arrows do the secret moves (↑ card, ↓ flip, ← taunt, → emote)
+    let spaceHeld = false, spaceCombo = false;
+    const SECRET = { ArrowUp: 'card', KeyW: 'card', ArrowDown: 'flip', KeyS: 'flip', ArrowLeft: 'taunt', KeyA: 'taunt', ArrowRight: 'emote', KeyD: 'emote' };
+    addEventListener('keydown', (e) => {
+      if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { spaceHeld = true; spaceCombo = false; input.mute(true); } return; }
+      if (spaceHeld && SECRET[e.code] && !e.repeat) { spaceCombo = true; secret[SECRET[e.code]]?.(); }
+    });
+    addEventListener('keyup', (e) => { if (e.code !== 'Space' || !spaceHeld) return; spaceHeld = false; input.mute(false); if (!spaceCombo) { swapTo(rIdx + 1); H.hideHint(); } });
+    addEventListener('blur', () => { spaceHeld = false; input.mute(false); });
   }
 
+  // taunts and emotes: a little paper speech bubble over the rider's head (and a twirl for a taunt)
+  const TAUNTS = ['ha!', 'nyeh', 'too slow', 'wheee'], EMOTES = ['♥', '♪', '!', '?', '☺'];
+  let tauntI = 0, emoteI = 0, spin = 1, viewShift = 0;
+  const bubbles = [], camR = new THREE.Vector3();
+  const say = (txt) => {
+    bubbles.splice(0).forEach((b) => { scene.remove(b.s); b.s.material.map.dispose(); b.s.material.dispose(); });
+    const s = makeBubble(txt); scene.add(s); bubbles.push({ s, t: 0 });
+  };
+  // keyboard: z boosts, x jumps (B and A on the pad)
+  addEventListener('keydown', (e) => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.target && /input|textarea/i.test(e.target.tagName))) return;
+    if (e.code === 'KeyZ') { ride.boost?.(); H.hideHint(); } else if (e.code === 'KeyX') { ride.jump?.(); H.hideHint(); }
+  });
   const tick = (dt, t) => {
     simClock += dt;
     const inp = input.read(); if (inp.touched) H.hideHint();
     const fovT = camera.aspect < 1 ? (o.camera.fovPortrait ?? o.camera.fov + 12) : o.camera.fov;
     if (camera.fov !== fovT) { camera.fov = fovT; camera.updateProjectionMatrix(); }
     ride.update(dt, inp, camera);
+    { // the lamp: bump it to flip the switch; the light fades (and flickers back on), the post rocks a little
+      const d = Math.hypot(rider.position.x - lx, rider.position.z - lz);
+      if (d < 0.47 && lampArmed && !ride.air) { lampArmed = false; toggleLamp(Math.min(2, 0.6 + Math.abs(ride.speed || 0) * 0.6)); H.hideHint(); }
+      else if (d > 0.7) lampArmed = true;
+      lampK += ((lampOn ? 1 : 0) - lampK) * (1 - Math.exp(-dt * (lampOn ? 10 : 14)));
+      let k = lampK;
+      if (lampFlick > 0) { lampFlick -= dt; const ph = lampFlick / 0.45; k *= ph > 0.75 ? 0.15 : ph > 0.55 ? 0.9 : ph > 0.4 ? 0.25 : 1; }
+      spot.intensity = lampBase.spot * k; lamp.userData.bulb.material.emissiveIntensity = lampBase.glow * k;
+      lampWobV += (-80 * lampWob - 5 * lampWobV) * dt; lampWob += lampWobV * dt; lamp.rotation.z = lampWob * 0.02;
+    }
     if (rack) { // ride into the clothes rack and you come out on a different ride
       rack.userData.update(dt);
       let near = Infinity, side = 1;
@@ -139,8 +189,34 @@ export async function overcast(o) {
     if (pop < 1) { pop = Math.min(1, pop + dt * 3.2); const e = 1 + Math.sin(pop * Math.PI) * 0.25 * (1 - pop) - (1 - pop) * 0.35; rider.scale.setScalar(o.riderScale * e); } if (tracks) tracks(rider, ride.heading);
     const [sx, sy, sz] = o.sunOffset;
     sun.position.set(rider.position.x + sx, sy, rider.position.z + sz); sun.target.position.copy(rider.position);
-    follow.update(dt, rider, ride); if (flip) flip.update(dt, follow.readK); sheet(follow.readK, flip && flip.links());
-    if (DEBUG) Object.assign(window, { __ride: ride, __cam: camera, __cardObj: card });
+    if (spin < 1) { spin = Math.min(1, spin + dt / 0.6); const e = spin < 0.5 ? 4 * spin ** 3 : 1 - (-2 * spin + 2) ** 3 / 2; rider.rotation.y += e * Math.PI * 2; }
+    for (const b of bubbles) {
+      b.t += dt; const k = b.t;
+      const sc = (k < 0.18 ? 0.6 + 0.55 * (k / 0.18) : 1.15 - Math.min(0.15, (k - 0.18) * 1.2)) * b.s.userData.w;
+      b.s.scale.set(sc, sc * b.s.userData.ar, 1);
+      camR.setFromMatrixColumn(camera.matrixWorld, 0); // a little to the right of the head, like a comic
+      b.s.position.set(rider.position.x + camR.x * 0.1, rider.position.y + 0.5 * o.riderScale / 0.5 + Math.min(0.08, k * 0.05), rider.position.z + camR.z * 0.1);
+      b.s.material.opacity = k < 1.6 ? 1 : Math.max(0, 1 - (k - 1.6) / 0.4);
+      if (k > 2) { scene.remove(b.s); b.dead = true; }
+    }
+    for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].dead) bubbles.splice(i, 1);
+    follow.update(dt, rider, ride);
+    // phones: while the index is open, slide the picture up so the rider sits in the strip still showing,
+    // and lift the stick to sit just above the menu
+    let occ = 0;
+    if (ixApi && camera.aspect < 1 && ixApi.root.classList.contains('open')) {
+      const top = (ixApi.root.querySelector('.ix-g.on .ix-h') || ixApi.root.querySelector('.ix-panel')).getBoundingClientRect().top;
+      occ = Math.max(0, innerHeight - top); H.hideHint();
+    }
+    viewShift += (occ / 2 - viewShift) * (1 - Math.exp(-dt * 6));
+    if (viewShift > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, viewShift, innerWidth, innerHeight);
+    else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+    if (input.stick) { // over the menu while it's open; gone while the pad is up, since its d-pad steers then
+      const padUp = occ && ixApi.root.querySelector('.ix-g.pad.on'), b = occ ? `${Math.round(occ + 14)}px` : 'calc(26px + env(safe-area-inset-bottom))';
+      if (input.stick.style.bottom !== b) input.stick.style.bottom = b;
+      const op = padUp ? '0' : '1'; if (input.stick.style.opacity !== op) { input.stick.style.opacity = op; input.stick.style.pointerEvents = padUp ? 'none' : 'auto'; }
+    } if (flip) flip.update(dt, follow.readK); sheet(follow.readK, flip && flip.links());
+    if (DEBUG) Object.assign(window, { __ride: ride, __cam: camera, __cardObj: card, __lamp: lamp, __lampOn: () => lampOn });
     if (o.tick) o.tick(dt, t, { rider, ride, scene, camera });
     if (DEBUG) DEBUG.textContent = JSON.stringify({ cam: camera.position.toArray().map((v) => +v.toFixed(2)), fov: camera.fov, asp: +camera.aspect.toFixed(3), rk: follow.readK, w: innerWidth, h: innerHeight, rider: rider.position.toArray().map((v) => +v.toFixed(2)) });
   };
@@ -299,4 +375,34 @@ function chooser(url) {
     else if (e.code === 'Escape') close();
   });
   return { open: () => wrap || open() };
+}
+
+// a speech bubble cut from the same paper: rounded card, little tail, ink in the card's serif
+function makeBubble(txt) {
+  const glyph = txt.length <= 1, cv = document.createElement('canvas'), x = cv.getContext('2d');
+  const font = glyph ? `500 120px 'Cormorant Garamond',Georgia,serif` : `italic 500 84px 'Cormorant Garamond',Georgia,serif`;
+  x.font = font; const tw = x.measureText(txt).width;
+  const W = Math.max(170, tw + 90), Hh = 150, tail = 34, P = 10;
+  cv.width = W + P * 2; cv.height = Hh + tail + P * 2;
+  x.font = font;
+  const r = 46, L = P, T = P, R = P + W, B = P + Hh, cx = P + W / 2;
+  x.beginPath(); x.moveTo(L + r, T); x.arcTo(R, T, R, B, r); x.arcTo(R, B, L, B, r);
+  x.lineTo(L + 92, B); x.lineTo(L + 30, B + tail); x.lineTo(L + 58, B); // tail points down-left, at the head
+  x.arcTo(L, B, L, T, r); x.arcTo(L, T, R, T, r); x.closePath();
+  x.shadowColor = 'rgba(40,35,25,.25)'; x.shadowBlur = 8; x.shadowOffsetY = 3;
+  x.fillStyle = '#fbfaf6'; x.fill(); x.shadowColor = 'transparent';
+  x.lineWidth = 3; x.strokeStyle = 'rgba(60,58,52,.28)'; x.stroke();
+  if (txt === '♥') { // drawn, so it never falls back to an emoji
+    x.save(); x.translate(cx, T + Hh / 2 + 4); x.scale(2.3, 2.3); x.beginPath();
+    x.moveTo(0, 14); x.bezierCurveTo(-26, -2, -16, -22, 0, -10); x.bezierCurveTo(16, -22, 26, -2, 0, 14);
+    x.fillStyle = '#b86a55'; x.fill(); x.restore();
+  } else {
+    x.fillStyle = '#3f3d38'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(txt, cx, T + Hh / 2 + (glyph ? 8 : 4));
+  }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, fog: false, toneMapped: false }));
+  s.center.set(30 / cv.width + 0.04, 0); s.renderOrder = 10;
+  s.userData = { w: 0.27 * (cv.width / 190), ar: cv.height / cv.width };
+  return s;
 }
