@@ -317,42 +317,76 @@ export function makeTracks(scene, { color = 0x8a8578, opacity = 0.22, count = 24
 }
 
 // ---------------------------------------------------------------- input
-export function makeInput(canvas, { onTap } = {}) {
-  const keys = new Set();
+export const isTouch = () => matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch');
+// stick: 'float' = press anywhere and drag; 'fixed' = a stick that stays put in the bottom-right corner (touch screens)
+export function makeInput(canvas, { onTap, stick = 'float' } = {}) {
+  const keys = new Set(), held = new Set();
   const state = { x: 0, y: 0, touched: false };
   const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
   addEventListener('keydown', (e) => { if (map[e.code]) { keys.add(map[e.code]); e.preventDefault(); state.touched = true; } });
   addEventListener('keyup', (e) => { if (map[e.code]) keys.delete(map[e.code]); });
-  addEventListener('blur', () => keys.clear());
-  // virtual joystick: press anywhere and drag
+  addEventListener('blur', () => { keys.clear(); held.clear(); });
+  const pad = { x: 0, y: 0 }; state.stickTo = (x, y) => { pad.x = x; pad.y = y; if (x || y) state.touched = true; }; // the index pad's thumbstick
+  let muted = false; state.mute = (on) => { muted = on; }; // while space is held the arrows are for the secret, not riding
+  state.hold = (k, on) => { if (on) { held.add(k); state.touched = true; } else held.delete(k); }; // on-screen d-pad
+  const fixed = stick === 'fixed' && isTouch();
+  const R = fixed ? 44 : 48;
   const base = document.createElement('div'), knob = document.createElement('div');
-  Object.assign(base.style, { position: 'fixed', width: '96px', height: '96px', margin: '-48px 0 0 -48px', borderRadius: '50%', border: '1.5px solid rgba(60,58,52,.25)', background: 'rgba(255,255,255,.35)', pointerEvents: 'none', opacity: 0, transition: 'opacity .2s', zIndex: 5 });
-  Object.assign(knob.style, { position: 'absolute', left: '32px', top: '32px', width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(60,58,52,.28)' });
+  Object.assign(base.style, { position: 'fixed', width: 2 * R + 'px', height: 2 * R + 'px', margin: `-${R}px 0 0 -${R}px`, borderRadius: '50%', border: '1.5px solid rgba(60,58,52,.25)', background: 'rgba(255,255,255,.35)', pointerEvents: 'none', opacity: 0, transition: 'opacity .2s', zIndex: 5, boxSizing: 'border-box' });
+  Object.assign(knob.style, { position: 'absolute', left: R - 17 + 'px', top: R - 17 + 'px', width: '34px', height: '34px', borderRadius: '50%', background: 'rgba(60,58,52,.28)' });
+  if (fixed) { // always there, in the corner; only presses on it steer
+    Object.assign(base.style, { margin: 0, left: 'auto', top: 'auto', right: 'calc(22px + env(safe-area-inset-right))', bottom: 'calc(26px + env(safe-area-inset-bottom))', opacity: 1, pointerEvents: 'auto', touchAction: 'none', background: 'rgba(251,250,246,.55)', border: '1px solid rgba(60,58,52,.18)', boxShadow: '0 8px 18px -14px rgba(40,35,25,.6)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)' });
+    Object.assign(knob.style, { background: 'rgba(251,250,246,.95)', border: '1px solid rgba(60,58,52,.22)', boxShadow: '0 4px 10px -6px rgba(40,35,25,.6)', boxSizing: 'border-box', transition: 'transform .12s' });
+    base.setAttribute('aria-hidden', 'true');
+  }
   base.appendChild(knob); document.body.appendChild(base);
+  if (fixed) { state.stick = base; base.style.transition = 'bottom .35s cubic-bezier(.2,.8,.2,1)'; }
   canvas.style.touchAction = 'none';
   let pid = null, sx = 0, sy = 0, t0 = 0, moved = false; const joy = { x: 0, y: 0 };
-  canvas.addEventListener('pointerdown', (e) => {
-    if (pid !== null) return; pid = e.pointerId; sx = e.clientX; sy = e.clientY; t0 = performance.now(); moved = false;
-    canvas.setPointerCapture(pid);
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== pid) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy, d = Math.hypot(dx, dy);
-    if (!moved && d > 10) { moved = true; base.style.left = sx + 'px'; base.style.top = sy + 'px'; base.style.opacity = 1; state.touched = true; }
-    if (!moved) return;
-    const R = 48, k = Math.min(1, d / R);
+  const steer = (cx, cy) => {
+    const dx = cx - sx, dy = cy - sy, d = Math.hypot(dx, dy), k = Math.min(1, d / R);
     joy.x = (dx / (d || 1)) * k; joy.y = (-dy / (d || 1)) * k;
     knob.style.transform = `translate(${joy.x * R}px, ${-joy.y * R}px)`;
-  });
-  const up = (e) => {
-    if (e.pointerId !== pid) return; pid = null; base.style.opacity = 0; knob.style.transform = '';
-    if (!moved && performance.now() - t0 < 400 && onTap) onTap(e.clientX, e.clientY);
-    joy.x = joy.y = 0;
   };
-  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  if (fixed) {
+    base.addEventListener('pointerdown', (e) => {
+      if (pid !== null) return; e.stopPropagation(); e.preventDefault();
+      pid = e.pointerId; base.setPointerCapture(pid); state.touched = true; knob.style.transition = 'none';
+      const r = base.getBoundingClientRect(); sx = r.left + R; sy = r.top + R; steer(e.clientX, e.clientY);
+    });
+    base.addEventListener('pointermove', (e) => { if (e.pointerId === pid) steer(e.clientX, e.clientY); });
+    const end = (e) => { if (e.pointerId !== pid) return; pid = null; joy.x = joy.y = 0; knob.style.transition = 'transform .12s'; knob.style.transform = ''; };
+    base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
+    // the canvas still takes taps (links on the card)
+    let tp = null;
+    canvas.addEventListener('pointerdown', (e) => { tp = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!tp || tp.id !== e.pointerId) return; const q = tp; tp = null;
+      if (Math.hypot(e.clientX - q.x, e.clientY - q.y) < 10 && performance.now() - q.t < 400 && onTap) onTap(e.clientX, e.clientY);
+    });
+  } else {
+    // virtual joystick: press anywhere and drag
+    canvas.addEventListener('pointerdown', (e) => {
+      if (pid !== null) return; pid = e.pointerId; sx = e.clientX; sy = e.clientY; t0 = performance.now(); moved = false;
+      canvas.setPointerCapture(pid);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== pid) return;
+      const d = Math.hypot(e.clientX - sx, e.clientY - sy);
+      if (!moved && d > 10) { moved = true; base.style.left = sx + 'px'; base.style.top = sy + 'px'; base.style.opacity = 1; state.touched = true; }
+      if (moved) steer(e.clientX, e.clientY);
+    });
+    const up = (e) => {
+      if (e.pointerId !== pid) return; pid = null; base.style.opacity = 0; knob.style.transform = '';
+      if (!moved && performance.now() - t0 < 400 && onTap) onTap(e.clientX, e.clientY);
+      joy.x = joy.y = 0;
+    };
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  }
+  const on = (k) => keys.has(k) || held.has(k);
   state.read = () => {
-    let x = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0) + joy.x;
-    let y = (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0) + joy.y;
+    const kx = muted ? 0 : (on('r') ? 1 : 0) - (on('l') ? 1 : 0), ky = muted ? 0 : (on('u') ? 1 : 0) - (on('d') ? 1 : 0);
+    const x = kx + joy.x + pad.x, y = ky + joy.y + pad.y;
     state.x = clamp(x, -1, 1); state.y = clamp(y, -1, 1); return state;
   };
   return state;
@@ -489,7 +523,7 @@ export function makeRidePhysics(rider, { mode = 'tank', maxSpeed = 3.2, accel = 
   const LIE = 1.42, off = new THREE.Vector3();
   const tall = head ? (head.position.y + 0.22) * rider.scale.y : comH * 2.2; // top of the head: what has to fit under things
   const hd = { x: 0, z: 0, vx: 0, vz: 0, ox: 0, oz: 0 };
-  let stars = null, spOut = 0, aOut = 0, aFwd = 0, vyG = 0;
+  let stars = null, spOut = 0, aOut = 0, aFwd = 0, vyG = 0, boostT = 0, jumpQ = 0;
 
   // ground height under (x, z) for something at height y: a ramp's deck only holds you up if you're on or above it
   const height = (x, z, y = Infinity) => {
@@ -520,6 +554,9 @@ export function makeRidePhysics(rider, { mode = 'tank', maxSpeed = 3.2, accel = 
   };
   const camR = new THREE.Vector3(), camF = new THREE.Vector3();
   s.fall = (side = 1, w = 5) => { s.wr = side * w; };
+  // A: hop (queued briefly, so a press just before landing still counts). B: a shove forward, then a burst of speed
+  s.jump = () => { jumpQ = 0.15; };
+  s.boost = () => { if (s.fallen || s.rise > 0) return; boostT = 0.9; if (!s.air) s.wp += 2.2; spOut -= 1.1; };
 
   s.update = (dt, inp, camera) => {
     if (!(dt > 1e-5)) return;                     // the first frame can have dt = 0
@@ -545,6 +582,7 @@ export function makeRidePhysics(rider, { mode = 'tank', maxSpeed = 3.2, accel = 
         }
       }
     }
+    if (boostT > 0) { boostT -= dt; if (!s.air && !down) targetSpeed = Math.max(targetSpeed, maxSpeed * 1.9 * clamp(boostT / 0.3, 0.4, 1)); }
     if (s.air && !down) { s.wy += -inp.x * 10 * dt; s.wp += Math.max(0, -inp.y) * 3 * dt; } // twist in the air; ↓ leans back
     s.steer = lerp(s.steer, down ? 0 : steerTarget, 1 - Math.exp(-dt * 8));
     s.heading += s.wy * dt;
@@ -556,7 +594,7 @@ export function makeRidePhysics(rider, { mode = 'tank', maxSpeed = 3.2, accel = 
     aOut = 0; aFwd = 0;
     if (!s.air) {
       const vf0 = vf;
-      if (!down) { const a = Math.abs(targetSpeed) > Math.abs(vf) ? accel : accel * 1.4; vf += clamp(targetSpeed - vf, -a * dt, a * dt); }
+      if (!down) { const a = (Math.abs(targetSpeed) > Math.abs(vf) ? accel : accel * 1.4) * (boostT > 0 ? 3 : 1); vf += clamp(targetSpeed - vf, -a * dt, a * dt); }
       vf -= G * Math.sin(s.slope) * dt;            // uphill slows you, downhill speeds you up
       if (down) { const sp = Math.hypot(vf, vl), d = Math.min(sp, grip * G * 1.2 * dt); if (sp > 0) { vf -= (vf / sp) * d; vl -= (vl / sp) * d; } }
       else { const d = clamp(vl, -grip * G * dt, grip * G * dt); vl -= d; aOut = d / dt; } // tyre grip, saturating
@@ -585,13 +623,23 @@ export function makeRidePhysics(rider, { mode = 'tank', maxSpeed = 3.2, accel = 
     }
     // vertical: follow the surface; leave it when it drops away faster than gravity can pull you down
     const h = height(p.x, p.z, s.y);
+    if (jumpQ > 0) {
+      jumpQ -= dt;
+      if (!s.air && !down) { jumpQ = 0; s.air = true; s.airT = 0; s.vy = 2.3 + clamp(vyG, 0, 1.2); s.land = Math.max(s.land, 0.45); s.wp += 1.2; }
+    }
     if (!s.air) {
       if (h > s.y + 0.1) { p.x = ox; p.z = oz; const sp = Math.hypot(v.x, v.y) || 1; hit(-v.x / sp, -v.y / sp, 0.25); }
       else if (h < s.y - 0.004 && vyG >= -0.05) { s.air = true; s.airT = 0; s.vy = vyG; }
-      else { if (h - s.y > 0.012) s.land = Math.max(s.land, 0.3); vyG = (h - s.y) / dt; s.y = h; }
+      else { if (h - s.y > 0.012) { s.land = Math.max(s.land, 0.3); vyG = 0; } else vyG = (h - s.y) / dt; s.y = h; } // a step up (onto the card) is not upward speed
     }
     if (s.air) {
       s.airT += dt; s.vy -= G * dt; s.y += s.vy * dt;
+      if (s.vy > 0) for (const r of ramps) { // hopping under a ramp: the head bumps the deck
+        const dx = p.x - r.x, dz = p.z - r.z, u = dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw), w = dx * Math.cos(r.yaw) - dz * Math.sin(r.yaw);
+        if (Math.abs(w) > r.w / 2 || u < 0 || u > r.len) continue;
+        const dh = (r.h * u) / r.len;
+        if (dh > s.y + 0.1 && s.y + tall > dh) { s.y = Math.max(0, dh - tall); s.vy = -s.vy * 0.2; }
+      }
       const g2 = height(p.x, p.z, s.y);
       if (s.y <= g2) {
         const Jn = -s.vy; s.y = g2; s.vy = 0; vyG = 0; s.air = false;
@@ -695,7 +743,11 @@ export function makeFollow(camera, { mode = 'fixed', height = 6, dist = 5, yaw =
     let h = height * port, d = dist * port, tgt = p.clone(), y = st.yaw, zoom = ortho ? ortho.zoom : 1;
     tgt.y *= 0.4;
     const fwdYaw = mode === 'chase' ? st.yaw : yaw;
-    if (st.anchor) {
+    // phones (portrait): sit right above the rider and follow tightly, no leash box, no look-ahead
+    const rigid = camera.aspect < 1 && st.rigidPortrait;
+    if (rigid && st.anchor) st.anchor.set(p.x, 0, p.z);
+    if (rigid) { /* tgt is the rider */ }
+    else if (st.anchor) {
       // camera holds still; only drag the anchor when the rider pushes past a box sized to the view
       const D = Math.hypot(h, d), pitch = Math.atan2(h, d), vf = THREE.MathUtils.degToRad(camera.fov);
       const halfW = D * Math.tan(vf / 2) * camera.aspect, halfH = (D * Math.tan(vf / 2)) / Math.sin(pitch);
@@ -707,8 +759,10 @@ export function makeFollow(camera, { mode = 'fixed', height = 6, dist = 5, yaw =
       st.anchor.x += Rx * mx + Fx * mz; st.anchor.z += Rz * mx + Fz * mz;
       tgt.set(st.anchor.x, 0, st.anchor.z);
     } else { tgt.x += Math.sin(fwdYaw) * ahead; tgt.z += Math.cos(fwdYaw) * ahead; }
-    tgt.x += Math.sin(ride.heading) * look * Math.max(0, ride.speed) * 0.3;
-    tgt.z += Math.cos(ride.heading) * look * Math.max(0, ride.speed) * 0.3;
+    if (!rigid) {
+      tgt.x += Math.sin(ride.heading) * look * Math.max(0, ride.speed) * 0.3;
+      tgt.z += Math.cos(ride.heading) * look * Math.max(0, ride.speed) * 0.3;
+    }
     if (mode === 'chase') st.yaw += wrapAngle(ride.heading - st.yaw) * (1 - Math.exp(-dt * 1.8));
     let k = 0;
     if (focus) {
@@ -752,7 +806,7 @@ export function makeFollow(camera, { mode = 'fixed', height = 6, dist = 5, yaw =
     y = mode === 'chase' ? st.yaw : yaw;
     const want = new THREE.Vector3(tgt.x - Math.sin(y) * d, tgt.y + h, tgt.z - Math.cos(y) * d);
     if (rk > 0) { want.lerp(rPos, rk); tgt.lerp(rTgt, rk); }
-    const f = st.first ? 1 : 1 - Math.exp(-dt * lag);
+    const f = st.first ? 1 : 1 - Math.exp(-dt * (rigid ? st.rigidPortrait : lag));
     st.pos.lerp(want, f); st.target.lerp(tgt, f); st.first = false;
     camera.position.copy(st.pos); camera.lookAt(st.target.x, st.target.y + 0.3, st.target.z);
     st.readK = rk;
@@ -804,7 +858,7 @@ export function makeRenderer({ shadows = true, toneMapping = THREE.ACESFilmicTon
   return r;
 }
 
-export function hud({ title, sub, dark = false, cycle = false, back: showBack = true }) {
+export function hud({ title, sub, dark = false, cycle = false, back: showBack = true, stick = 'float' }) {
   const ink = dark ? 'rgba(235,232,225,.75)' : 'rgba(50,48,44,.6)';
   const el = document.createElement('div');
   el.innerHTML = `<div style="font:500 11px/1.5 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase">${title}</div>
@@ -813,8 +867,8 @@ export function hud({ title, sub, dark = false, cycle = false, back: showBack = 
   const back = document.createElement('a'); back.href = './'; back.textContent = '← all renditions';
   Object.assign(back.style, { position: 'fixed', right: '16px', top: '14px', color: ink, font: '400 12px Inter,system-ui,sans-serif', textDecoration: 'none', zIndex: 4 });
   const hint = document.createElement('div');
-  const touch = matchMedia('(pointer: coarse)').matches;
-  hint.textContent = touch ? 'drag anywhere to ride' : '← ↑ → ↓  to ride' + (cycle ? '   ·   space to switch' : '');
+  const touch = isTouch();
+  hint.textContent = touch ? (stick === 'fixed' ? 'use the stick to ride' : 'drag anywhere to ride') : '← ↑ → ↓  to ride' + (cycle ? '   ·   space to switch' : '') + (stick === 'fixed' ? '   ·   x jump   ·   z boost' : '');
   Object.assign(hint.style, { position: 'fixed', left: 0, right: 0, bottom: '28px', textAlign: 'center', color: ink, font: '400 13px Inter,system-ui,sans-serif', letterSpacing: '.12em', transition: 'opacity 1.2s', pointerEvents: 'none', zIndex: 4 });
   document.body.append(el, back, hint);
   if (!title || new URLSearchParams(location.search).has('embed')) el.remove();

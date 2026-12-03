@@ -409,5 +409,5 @@ export function flipController({ card, renderer, camera, readCfg, platforms, get
   const sheetLinks = { 0: [...CARD.links], 1: PROJECTS.map((q) => ({ label: q.label, url: q.url })) };
   if (mode === 'drag') { sheetLinks[0].push({ label: 'flip me ↷', action: () => U.ctl.flip() }); sheetLinks[1].push({ label: 'flip me ↷', action: () => U.ctl.flip() }); }
   if (mode === 'link') { sheetLinks[0].push({ label: 'projects ↻', action: () => U.ctl.flip() }); sheetLinks[1].push({ label: '↺ card', action: () => U.ctl.flip() }); }
-  return { update, tap, links: () => sheetLinks[back ? 1 : 0] };
+  return { update, tap, flip: () => U.ctl.flip(), links: () => sheetLinks[back ? 1 : 0] };
 }
