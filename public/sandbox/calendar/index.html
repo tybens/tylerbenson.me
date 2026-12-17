@@ -192,6 +192,9 @@ body { letter-spacing: -.01em; }
 
 .tab .ti { display: none; }
 #add .add-ic { display: none; }
+#add { position: relative; }
+#add .add-dot { display: none; position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--bg); }
+#add.has-draft .add-dot { display: block; }
 .sheet-x { display: none; }
 #sheetBack { display: none; }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
@@ -255,6 +258,7 @@ button, .cell { touch-action: manipulation; }
   .tab .ti { display: block; width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .tab .ti .tf { fill: currentColor; stroke: none; }
   .tab[aria-selected="true"] { color: var(--accent); }
+  #add .add-dot { top: 3px; right: 3px; }
   #add { position: fixed; z-index: 21; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
     width: 64px; height: 64px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #fff;
     background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, transparent), color-mix(in srgb, var(--accent) 92%, transparent));
@@ -397,7 +401,7 @@ button, .cell { touch-action: manipulation; }
 <div class="wrap">
   <header class="top">
     <div class="top-t"><h1>Training Calendar</h1><p class="sub" id="sub">Loading your sessions…</p></div>
-    <button class="addbtn" id="add" type="button" aria-label="Log session" hidden><span class="add-ic" aria-hidden="true">+</span><span class="add-tx"> Log session</span></button>
+    <button class="addbtn" id="add" type="button" aria-label="Log session" hidden><span class="add-ic" aria-hidden="true">+</span><span class="add-tx"> Log session</span><span class="add-dot" aria-hidden="true"></span></button>
   </header>
   <nav class="tabs" role="tablist" aria-label="Views"><span class="tab-ind" aria-hidden="true"></span>
     <button class="tab" role="tab" id="t-calendar" aria-controls="p-calendar" aria-selected="true" type="button"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect class="tf" x="7" y="13" width="3" height="3" rx=".8"/></svg><span>Calendar</span></button>
@@ -710,7 +714,7 @@ button, .cell { touch-action: manipulation; }
       h('span', { class: 'sets', text: last.details.join(' · ') || '–' }));
     if (sug) card.appendChild(h('p', { class: 'tip', text: sug.text }));
     if (api && api.db) card.appendChild(h('button', { type: 'button', class: 'addbtn small', style: 'justify-self:start', text: 'Log this exercise', onclick: function (ev) {
-      J.openAdd(api, { body: e.label.replace(/\s*\(.*?\)/, '') + ': ', tags: [e.kind === 'stage' || e.kind === 'bw' ? 'strength' : 'strength'], returnFocus: ev.currentTarget });
+      J.openAdd(api, { body: (e.name || e.label.replace(/\s*\(.*?\)/, '')) + ': ', tags: [/hang/.test(e.key) ? 'fingers' : 'strength'], returnFocus: ev.currentTarget });
     } }));
     p.appendChild(card);
     var pts = e.sessions.filter(function (s) { return s.value != null && s.value > 0; }).slice().reverse();
@@ -788,8 +792,8 @@ button, .cell { touch-action: manipulation; }
       var top = null, topDate = null;
       mh.sessions.forEach(function (s) { s.sets.forEach(function (x) { if (x.added != null && (!top || x.added > top.added)) { top = x; topDate = s.date; } }); });
       cards.appendChild(benchCard({ name: 'Max hang, 20mm half crimp', value: top ? '+' + top.added : '–', unit: top ? 'lb' : '', lastDate: mh.sessions[0].date,
-        sub: (top ? '7s hang on ' + J.fmt(topDate) + ' · ' + Math.round((175 + top.added) / 175 * 100) + '% of bodyweight' : 'Logged ' + J.fmt(mh.sessions[0].date)), record: 'Max hangs, 20mm, 7s, 2.5 min rest: +', tags: ['fingers'] }));
-    } else cards.appendChild(benchCard({ name: 'Max hang, 20mm half crimp', value: '–', sub: 'Not tested yet.', record: 'Max hangs, 20mm, 7s, 2.5 min rest: +', tags: ['fingers'] }));
+        sub: (top ? (top.secs || 7) + 's hang on ' + J.fmt(topDate) + ' · ' + Math.round((175 + top.added) / 175 * 100) + '% of bodyweight' : 'Logged ' + J.fmt(mh.sessions[0].date)), record: 'Max hangs: 7s @ BW, ', tags: ['fingers'] }));
+    } else cards.appendChild(benchCard({ name: 'Max hang, 20mm half crimp', value: '–', sub: 'Not tested yet.', record: 'Max hangs: 7s @ BW, ', tags: ['fingers'] }));
     // Critical force per hand.
     var cf = { R: null, L: null };
     state.days.forEach(function (d) { (d.items || []).forEach(function (it) {
@@ -927,10 +931,20 @@ button, .cell { touch-action: manipulation; }
     // Re-render the open tab, but leave an exercise search the person is typing in alone.
     if (state.tab === 'benchmarks') renderBench();
     if (state.tab === 'lifts' && !(document.activeElement && document.activeElement.id === 'lift-q')) renderLifts();
+    tryResume();
   }
+  // A log form that was open when iOS closed the app comes back as soon as editing is possible.
+  var resumed = false;
+  function tryResume() {
+    if (resumed || !state.loaded || !api || !api.db) return;
+    resumed = true;
+    J.resumeDraft(api, function (id) { var d = state.days.filter(function (x) { return x.id === id; })[0]; return d ? d.raw : null; });
+    markDraft();
+  }
+  function markDraft() { document.getElementById('add').classList.toggle('has-draft', J.hasDraft()); }
   function onState(s) {
     var add = document.getElementById('add');
-    if (s === 'ready') { add.hidden = false; renderDetail(); return; }
+    if (s === 'ready') { add.hidden = false; renderDetail(); tryResume(); return; }
     if (J.STATE_TEXT[s]) document.getElementById('sub').textContent = J.STATE_TEXT[s];
     if (s === 'nodb' || s === 'revoked-stale') add.hidden = true;
     if (s === 'nodb' || s === 'error-empty') { state.failed = J.STATE_TEXT[s]; renderDetail(); if (state.tab !== 'calendar') setTab(state.tab, { noHash: true, keepScroll: true }); }
@@ -953,6 +967,12 @@ button, .cell { touch-action: manipulation; }
       out.push({ title: d.title, date: d.date, tags: d.tags.filter(function (t) { return t !== 'outdoor'; }), count: d.items.length, text: J.toText(d.items, []) });
     });
     return out;
+  };
+  api.onDraft = markDraft;
+  // For the log form: exercise names you've used, best match first, to keep one name per exercise.
+  api.suggestNames = function (q) {
+    var seen = {};
+    return L.search(state.idx, q).map(function (e) { return e.name; }).filter(function (n) { var k = n.toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 6);
   };
   api.lastFor = function (name, beforeDate) {
     var e = L.lookup(state.idx, name); if (!e) return null;
