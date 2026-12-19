@@ -237,7 +237,7 @@
     '.qa input,.qa textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--field,var(--card));border:0;border-radius:14px;padding:12px 14px;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;min-height:46px}' +
     '.qa input::-webkit-date-and-time-value{text-align:left}' +
     '.qa input:focus,.qa textarea:focus{outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 60%,transparent)}' +
-    '.qa textarea{min-height:150px;resize:vertical;font-family:var(--mono,ui-monospace,monospace);font-size:16px;line-height:1.5}' +
+    '.qa textarea{min-height:150px;resize:none;overflow:hidden;font-family:var(--mono,ui-monospace,monospace);font-size:16px;line-height:1.5}' +
     '.qa .qa-tags{display:flex;flex-wrap:wrap;gap:8px}' +
     '.qa .qa-tag{font:inherit;font-size:.9rem;font-weight:600;border:0;background:var(--field,var(--card));color:var(--fg);border-radius:999px;height:36px;padding:0 15px;cursor:pointer;transition:background-color .2s,color .2s,transform .15s}' +
     '.qa .qa-tag[aria-pressed="true"]{background:var(--accent);color:#fff}' +
@@ -257,6 +257,18 @@
     '.qa .qa-foot{display:flex;justify-content:center;padding-top:4px}' +
     '.qa button.qa-del{font:inherit;font-weight:600;background:transparent;border:0;color:var(--bad);padding:10px 16px;border-radius:999px;cursor:pointer;transition:background-color .2s,color .2s}' +
     '.qa button.qa-del.armed{background:var(--bad);color:#fff}' +
+    '.qa .qa-sub{display:block;font-size:.72rem;font-weight:500;color:var(--muted);text-align:center;margin-top:1px;min-height:1em}' +
+    '.qa .qa-draft{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.84rem;color:var(--fg);background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:14px;padding:10px 12px 10px 14px}' +
+    '.qa .qa-draft button{font:inherit;font-size:.84rem;font-weight:600;border:0;background:transparent;color:var(--accent);padding:4px 6px;cursor:pointer;flex:none}' +
+    '.qa .qa-sugs{display:flex;gap:8px;overflow-x:auto;margin:-10px -18px 0;padding:0 18px 2px;scrollbar-width:none}.qa .qa-sugs::-webkit-scrollbar{display:none}.qa .qa-sugs:empty{display:none}' +
+    '.qa .qa-sug{flex:none;font:inherit;font-size:.86rem;font-weight:600;border:0;background:var(--field,var(--card));color:var(--fg);border-radius:999px;height:34px;padding:0 13px;cursor:pointer}' +
+    '.qa .qa-sug::before{content:"+ ";color:var(--accent)}' +
+    '.qa .qa-read{display:grid;gap:6px;margin-top:-6px}.qa .qa-read:empty{display:none}' +
+    '.qa .qa-read h3{margin:0;font-size:.82rem;color:var(--muted);font-weight:600}' +
+    '.qa .qa-row{display:grid;grid-template-columns:18px 1fr;gap:2px 6px;font-size:.84rem;line-height:1.35}' +
+    '.qa .qa-row i{font-style:normal;font-weight:700;text-align:center}.qa .qa-row.ok i{color:var(--accent)}.qa .qa-row.partial i{color:var(--bad)}.qa .qa-row.skip i,.qa .qa-row.note i{color:var(--muted)}' +
+    '.qa .qa-row b{font-weight:600}.qa .qa-row span{color:var(--muted);overflow-wrap:anywhere}.qa .qa-row.partial span{color:var(--bad)}' +
+    '.qa .qa-row .qa-v{font-family:var(--mono,ui-monospace,monospace);font-size:.8rem;color:var(--fg)}.qa .qa-row small{grid-column:2;color:var(--muted);font-size:.76rem}' +
     '@media(prefers-reduced-motion:reduce){.qa,.qa-backdrop{animation:none!important}}';
 
   // Drag a sheet down by its handle area; far or fast enough closes it, otherwise it springs back.
@@ -282,8 +294,42 @@
     handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
   }
 
+  // ---------- drafts: what's typed in the log form is kept on this device until it's saved ----------
+  // iOS can kill a home-screen app as soon as you switch away; the draft (and whether the form was open)
+  // survives that, and the form comes back on the next launch.
+  var DRAFT = 'cal-draft:', DRAFT_DAYS = 7;
+  function draftKey(edit) { return DRAFT + (edit ? 'edit:' + edit.id : 'new'); }
+  function readDraft(key) {
+    try {
+      var d = JSON.parse(localStorage.getItem(key) || 'null');
+      if (!d || typeof d !== 'object' || Date.now() - (+d.at || 0) > DRAFT_DAYS * 864e5) { localStorage.removeItem(key); return null; }
+      return d;
+    } catch (e) { return null; }
+  }
+  function writeDraft(key, d) { try { localStorage.setItem(key, JSON.stringify(d)); } catch (e) {} }
+  function dropDraft(key) { try { localStorage.removeItem(key); } catch (e) {} }
+  function draftKeys() {
+    var out = [];
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(DRAFT) === 0) out.push(k); } } catch (e) {}
+    return out;
+  }
+  function hasDraft() { return draftKeys().some(function (k) { return !!readDraft(k); }); }
+  // Reopen a form that was open when the app went away. findRaw(id) gives an existing day's stored document.
+  function resumeDraft(api, findRaw) {
+    if (!api.db || document.querySelector('.qa-backdrop')) return false;
+    var best = null;
+    draftKeys().forEach(function (k) { var d = readDraft(k); if (d && d.open && (!best || d.at > best.d.at)) best = { k: k, d: d }; });
+    if (!best) return false;
+    if (best.k === DRAFT + 'new') { openAdd(api, {}); return true; }
+    var id = best.k.slice((DRAFT + 'edit:').length), raw = findRaw(id);
+    if (raw) { openAdd(api, { edit: { id: id, raw: raw } }); return true; }
+    // The day is gone (deleted elsewhere): keep the words as a new entry rather than lose them.
+    if (!readDraft(DRAFT + 'new')) { writeDraft(DRAFT + 'new', best.d); dropDraft(best.k); openAdd(api, {}); return true; }
+    return false;
+  }
+
   function openAdd(api, preset) {
-    if (!api.db) return;
+    if (!api.db || document.querySelector('.qa-backdrop')) return;
     if (!document.getElementById('qa-css')) document.head.appendChild(h('style', { id: 'qa-css', text: ADD_CSS }));
     var picked = {};
     preset = preset || {};
@@ -303,27 +349,63 @@
     var origBody = preset.body || '';
     var dateIn = h('input', { type: 'date', id: 'qa-date', value: preset.date || today(), max: addDays(today(), 7) });
     var titleIn = h('input', { type: 'text', id: 'qa-title', placeholder: 'e.g. Bouldering at Dogpatch', maxlength: '120' });
-    var body = h('textarea', { id: 'qa-body', placeholder: 'Paste your notes as you write them:\nleg press\n200 x 10, 210 x 9\nweighted pull ups\n55 x 3, 65 x 3' });
+    var body = h('textarea', { id: 'qa-body', autocapitalize: 'sentences', placeholder: 'Write it as you go, one exercise per line:\nWarmup: 5 min bike, band pull-aparts\nFront lever: 10s @ one leg out x4, 8s full\nPull-ups: +65x3, +70x3\nHollow body: 25s, 25s, 25s\n11a, 11c send, 12a one fall' });
     if (preset && preset.body) body.value = preset.body;
-    // "Last time" hints: for each "Exercise:" line, show what was logged for it most recently.
-    var hints = h('div', { class: 'qa-hints', 'aria-live': 'polite' });
+    // "How this reads": each line as the app understood it, with what was logged last time for that exercise.
+    var hints = h('div', { class: 'qa-read', 'aria-live': 'polite' });
+    function pickedTags() { return Object.keys(picked).filter(function (k) { return picked[k]; }); }
     function renderHints() {
       hints.textContent = '';
-      if (typeof api.lastFor !== 'function') return;
-      var seen = {}, shown = 0, names = parseLines(body.value).items.map(function (it) { return it.name; });
-      // Also hint for a lone exercise name still waiting for its sets (the line being typed).
-      var lastLine = body.value.split(/\r?\n/).pop().trim();
-      if (lastLine && !/\d|:/.test(lastLine)) names.push(lastLine);
-      names.forEach(function (name) {
-        if (shown >= 4 || !/[A-Za-z]{3}/.test(name)) return;
-        var last = api.lastFor(name, dateIn.value);
-        if (!last || seen[last.label]) return;
-        seen[last.label] = 1; shown++;
-        hints.appendChild(h('p', null, h('span', { class: 'qa-hint-k', text: last.label + ' · ' + fmt(last.date) + ': ' }), h('span', { class: 'qa-hint-v', text: last.text })));
+      var L = window.Lifts; if (!L || !L.describe || !body.value.trim()) return;
+      var tags = pickedTags(), rows = [], seen = {};
+      body.value.split(/\r?\n/).forEach(function (line) {
+        var one = parseLines(line);
+        if (one.items.length) one.items.forEach(function (it) { rows.push(L.describe(it, tags)); });
+        else one.notes.forEach(function (n) { rows.push(L.describeNote(n, tags)); });
+      });
+      // A lone name followed by its sets on the next line ("leg press" / "200 x 10") reads as one item.
+      var whole = parseLines(body.value), joined = whole.items.length + whole.notes.length;
+      if (joined < rows.length) rows = whole.items.map(function (it) { return L.describe(it, tags); }).concat(whole.notes.map(function (n) { return L.describeNote(n, tags); }));
+      if (!rows.length) return;
+      hints.appendChild(h('h3', { text: 'How this reads' }));
+      var ICON = { ok: '\u2713', partial: '!', skip: '\u2013', note: '\u2013' };
+      rows.slice(0, 14).forEach(function (r) {
+        var last = null;
+        if (r.key && !seen[r.key] && typeof api.lastFor === 'function') { seen[r.key] = 1; last = api.lastFor(r.label.replace(/ \((timed hold|reps)\)$/, ''), dateIn.value); }
+        hints.appendChild(h('div', { class: 'qa-row ' + r.status }, h('i', { 'aria-hidden': 'true', text: ICON[r.status] }),
+          h('span', null, h('b', { text: r.label }), ' ', h('span', { class: r.status === 'ok' ? 'qa-v' : '', text: r.text })),
+          last ? h('small', { text: 'Last time, ' + fmt(last.date) + ': ' + last.text }) : null));
+      });
+      if (rows.length > 14) hints.appendChild(h('small', { class: 'qa-msg', text: '+' + (rows.length - 14) + ' more lines' }));
+    }
+    // Names you've used before, for the line being typed: tap one so the same exercise lines up with its history.
+    var sugs = h('div', { class: 'qa-sugs', role: 'group', 'aria-label': 'Exercises you have logged' });
+    function currentLine() {
+      var v = body.value, at = body.selectionStart == null ? v.length : body.selectionStart;
+      var a = v.lastIndexOf('\n', at - 1) + 1, b = v.indexOf('\n', at); if (b < 0) b = v.length;
+      return { a: a, b: b, text: v.slice(a, b) };
+    }
+    function renderSugs() {
+      sugs.textContent = '';
+      if (typeof api.suggestNames !== 'function' || document.activeElement !== body) return;
+      var cur = currentLine(), q = cur.text.trim();
+      if (q.length < 2 || /[:\d]/.test(q) || !/[a-z]/i.test(q)) return;
+      api.suggestNames(q).filter(function (n) { return n.toLowerCase() !== q.toLowerCase(); }).slice(0, 5).forEach(function (n) {
+        sugs.appendChild(h('button', { type: 'button', class: 'qa-sug', text: n, onpointerdown: function (e) { e.preventDefault(); }, onclick: function () {
+          var c = currentLine(), ins = n + ': ';
+          body.value = body.value.slice(0, c.a) + ins + body.value.slice(c.b);
+          var at = c.a + ins.length; body.focus(); body.setSelectionRange(at, at);
+          sugs.textContent = ''; renderHints(); saveDraftSoon();
+        } }));
       });
     }
+    // The box grows with what's written, so a whole session stays readable while you add to it.
+    function grow() { body.style.height = 'auto'; body.style.height = Math.max(150, body.scrollHeight + 2) + 'px'; }
     var hintTimer;
-    body.addEventListener('input', function () { clearTimeout(hintTimer); hintTimer = setTimeout(renderHints, 200); });
+    body.addEventListener('input', function () { grow(); clearTimeout(hintTimer); hintTimer = setTimeout(renderHints, 200); renderSugs(); });
+    body.addEventListener('keyup', function (e) { if (/^Arrow|Home|End/.test(e.key)) renderSugs(); });
+    body.addEventListener('click', renderSugs);
+    body.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== body) sugs.textContent = ''; }, 150); });
     var winIn = h('input', { type: 'text', id: 'qa-win', placeholder: 'Optional: a send or PR', maxlength: '200' });
     if (preset.win) winIn.value = preset.win;
     var msg = h('p', { class: 'qa-msg', role: 'status' });
@@ -332,6 +414,7 @@
     ['boulder', 'board', 'rope', 'crack', 'outdoor', 'strength', 'core', 'fingers', 'cardio', 'rest', 'sick', 'other'].forEach(function (t) {
       var b = h('button', { type: 'button', class: 'qa-tag', 'aria-pressed': 'false', text: TAG_LABEL[t], onclick: function () {
         picked[t] = !picked[t]; b.setAttribute('aria-pressed', picked[t] ? 'true' : 'false');
+        renderHints(); saveDraftSoon();
       } });
       tagWrap.appendChild(b);
     });
@@ -339,6 +422,11 @@
     function close() {
       if (closing) return; closing = true;
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', flushDraft); window.removeEventListener('pagehide', flushDraft);
+      clearTimeout(draftTimer);
+      // Closing keeps what's typed (it comes back next time you open the form); saving or Discard clears it.
+      if (!saved && changed()) { var d = snapshot(); d.open = false; writeDraft(dKey, d); } else dropDraft(dKey);
+      if (typeof api.onDraft === 'function') api.onDraft();
       if (preset.returnFocus && document.contains(preset.returnFocus)) preset.returnFocus.focus({ preventScroll: true });
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduce) { back.remove(); return; }
@@ -356,7 +444,7 @@
           return;
         }
         clearTimeout(delTimer); delBtn.disabled = true; save.disabled = true; msg.className = 'qa-msg'; msg.textContent = 'Deleting…';
-        api.db.collection('days').doc(edit.id).delete().then(function () { msg.textContent = 'Deleted.'; setTimeout(close, 300); }, function () {
+        api.db.collection('days').doc(edit.id).delete().then(function () { saved = true; msg.textContent = 'Deleted.'; setTimeout(close, 300); }, function () {
           delBtn.disabled = false; save.disabled = false; msg.className = 'qa-msg err'; msg.textContent = 'Couldn\u2019t delete. Check your connection and try again.';
         });
       } });
@@ -371,7 +459,7 @@
             body.value = (body.value.trim() ? body.value.replace(/\s*$/, '\n') : '') + r.text;
             r.tags.forEach(function (t) { setTag(t, true); });
             if (!titleIn.value.trim()) titleIn.value = r.title;
-            renderHints(); body.focus(); body.setSelectionRange(body.value.length, body.value.length);
+            renderHints(); saveDraftSoon(); body.focus(); body.setSelectionRange(body.value.length, body.value.length);
           } }, r.title, h('small', { text: fmt(r.date) + ' · ' + r.count + (r.count === 1 ? ' exercise' : ' exercises') }));
         })));
     }
@@ -389,6 +477,19 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       else if (!form.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
     }
+    // ---- draft state
+    var dKey = draftKey(edit), saved = false, draftTimer = null, sub = h('span', { class: 'qa-sub', 'aria-live': 'polite' }), banner = null;
+    function snapshot() { return { v: 1, at: Date.now(), open: true, date: dateIn.value, tags: pickedTags(), title: titleIn.value, body: body.value, win: winIn.value }; }
+    var initial = null;
+    function sig(d) { return [d.date, d.tags.slice().sort().join(','), d.title, d.body, d.win].join('\u0001'); }
+    function changed() { return initial != null && sig(snapshot()) !== initial; }
+    function saveDraft() {
+      clearTimeout(draftTimer); if (saved || closing) return;
+      if (!changed() && !readDraft(dKey)) return;
+      writeDraft(dKey, snapshot()); sub.textContent = 'Draft kept on this device';
+    }
+    function saveDraftSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 300); }
+    function flushDraft() { if (document.visibilityState !== 'visible' || (arguments[0] && arguments[0].type === 'pagehide')) saveDraft(); }
     var form = h('form', { class: 'qa', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'qa-h', onsubmit: function (e) {
       e.preventDefault();
       var date = dateIn.value;
@@ -411,7 +512,7 @@
           if (snap.exists) { var err = new Error('exists'); err.code = 'exists'; throw err; }
           return ref.set(doc).then(function () { return col.doc(edit.id).delete(); });
         });
-        job.then(function () { msg.textContent = 'Saved.'; setTimeout(close, 300); }, function (e) {
+        job.then(function () { saved = true; dropDraft(dKey); msg.textContent = 'Saved.'; setTimeout(close, 300); }, function (e) {
           save.disabled = false; msg.className = 'qa-msg err';
           msg.textContent = e && e.code === 'exists' ? 'There\u2019s already an entry on ' + fmt(date) + '. Edit that day instead, or pick another date.'
             : e && e.code === 'invalid_argument' ? 'Couldn\u2019t save. You may only have view access, or the entry is too long.'
@@ -443,7 +544,7 @@
         if (winIn.value.trim()) doc.win = winIn.value.trim();
         if (parsed.pullup) doc.pullup = parsed.pullup;
         return ref.set(doc);
-      }).then(function () { msg.textContent = 'Saved.'; setTimeout(close, 400); })
+      }).then(function () { saved = true; dropDraft(dKey); msg.textContent = 'Saved.'; setTimeout(close, 400); })
         .catch(function (e) {
           save.disabled = false; msg.className = 'qa-msg err';
           msg.textContent = e && e.code === 'quota_exceeded' ? 'The journal is full. Remove old entries before adding more.'
@@ -451,14 +552,16 @@
             : 'Couldn\u2019t save. Check your connection and try again.';
         });
     } },
-      h('div', { class: 'qa-bar' }, h('button', { type: 'button', class: 'qa-ghost', text: 'Cancel', onclick: close }),
-        h('h2', { id: 'qa-h', text: edit ? 'Edit ' + fmt(edit.id, { dow: true }) : 'Log a session' }), save),
+      h('div', { class: 'qa-bar' }, h('button', { type: 'button', class: 'qa-ghost', text: 'Close', onclick: close }),
+        h('div', { style: 'min-width:0' }, h('h2', { id: 'qa-h', text: edit ? 'Edit ' + fmt(edit.id, { dow: true }) : 'Log a session' }), sub), save),
       h('div', { class: 'qa-body' },
+        banner,
         h('label', null, 'Date', dateIn),
         repeatRow,
         h('div', { style: 'display:grid;gap:8px' }, h('span', { class: 'qa-lbl', text: 'Type' }), tagWrap),
         h('label', null, 'Title', titleIn),
-        h('label', null, h('span', null, 'What you did ', h('span', { class: 'qa-hint', text: '(paste your notes, or "Exercise: sets" per line)' })), body),
+        h('label', null, h('span', null, 'What you did ', h('span', { class: 'qa-hint', text: '(one exercise per line, "Name: sets")' })), body),
+        sugs,
         hints,
         h('label', null, 'Highlight', winIn),
         msg,
@@ -467,15 +570,42 @@
     var back = h('div', { class: 'qa-backdrop', onclick: function (e) { if (e.target === back) close(); } }, form);
     (preset.tags || []).forEach(function (t) { setTag(t, true); });
     if (preset.title) titleIn.value = preset.title;
+    initial = sig(snapshot());
+    var draft = readDraft(dKey), restored = false;
+    if (draft && sig({ date: draft.date || '', tags: draft.tags || [], title: draft.title || '', body: draft.body || '', win: draft.win || '' }) !== initial) {
+      var fresh = { body: body.value, tags: pickedTags(), date: dateIn.value, title: titleIn.value, win: winIn.value };
+      if (validIso(draft.date)) dateIn.value = draft.date;
+      Object.keys(picked).forEach(function (t) { setTag(t, false); });
+      (Array.isArray(draft.tags) ? draft.tags : []).forEach(function (t) { setTag(t, true); });
+      titleIn.value = str(draft.title, 120); winIn.value = str(draft.win, 200);
+      body.value = str(draft.body, 20000);
+      // Opened from "Log this exercise" or "Record a test": add that line under the draft.
+      if (!edit && preset.body && body.value.indexOf(preset.body.trim()) < 0) body.value = body.value.replace(/\s*$/, '\n') + preset.body;
+      if (!edit && preset.tags) preset.tags.forEach(function (t) { setTag(t, true); });
+      restored = true;
+      banner = h('div', { class: 'qa-draft', role: 'status' },
+        h('span', { text: 'Picked up where you left off' + (draft.date && draft.date !== fresh.date && !edit ? ' (' + fmt(draft.date) + ')' : '') + '.' }),
+        h('button', { type: 'button', text: 'Discard', onclick: function () {
+          dropDraft(dKey); body.value = fresh.body; dateIn.value = fresh.date; titleIn.value = fresh.title; winIn.value = fresh.win;
+          Object.keys(picked).forEach(function (t) { setTag(t, false); }); fresh.tags.forEach(function (t) { setTag(t, true); });
+          banner.remove(); sub.textContent = ''; renderHints(); body.focus();
+        } }));
+      form.querySelector('.qa-body').insertBefore(banner, form.querySelector('.qa-body').firstChild);
+      writeDraft(dKey, snapshot()); sub.textContent = 'Draft kept on this device';
+    }
+    form.addEventListener('input', saveDraftSoon);
+    form.addEventListener('change', saveDraftSoon);
+    document.addEventListener('visibilitychange', flushDraft);
+    window.addEventListener('pagehide', flushDraft);
     form.tabIndex = -1;
     dragToDismiss(form, form.querySelector('.qa-bar'), close);
     document.body.appendChild(back);
     document.addEventListener('keydown', onKey);
-    renderHints();
+    renderHints(); requestAnimationFrame(grow);
     // On touch screens don't focus a field: it would pop the keyboard or date wheel over the sheet as it opens.
     var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     if (touch) form.focus({ preventScroll: true });
-    else if (preset.body && !edit) { body.focus(); body.setSelectionRange(body.value.length, body.value.length); } else dateIn.focus();
+    else if ((preset.body && !edit) || restored) { body.focus(); body.setSelectionRange(body.value.length, body.value.length); } else dateIn.focus();
   }
 
   // ---------- connect ----------
@@ -520,7 +650,7 @@
     'error-empty': 'Couldn\u2019t load your sessions. Reload the page to try again.'
   };
   window.Journal = {
-    start: start, openAdd: openAdd, h: h, clean: clean, parseLines: parseLines, toText: toText, STATE_TEXT: STATE_TEXT,
+    start: start, openAdd: openAdd, resumeDraft: resumeDraft, hasDraft: hasDraft, h: h, clean: clean, parseLines: parseLines, toText: toText, STATE_TEXT: STATE_TEXT,
     fmt: fmt, fmtRange: fmtRange, parse: parse, iso: iso, today: today, addDays: addDays, diffDays: diffDays, weekStart: weekStart,
     byDate: byDate, climbStreaks: climbStreaks, summary: summary, e1rm: e1rm, isClimb: isClimb,
     groupOf: groupOf, groupsOf: groupsOf, GROUPS: GROUPS, TAG_LABEL: TAG_LABEL, MON: MON, DOW: DOW, BODYWEIGHT: BODYWEIGHT
