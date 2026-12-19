@@ -249,9 +249,9 @@ button, .cell { touch-action: manipulation; }
   /* ---- floating tab bar with a sliding selection bubble, and a separate + button ---- */
   .tabs { position: fixed; z-index: 20; top: auto; left: max(16px, env(safe-area-inset-left, 0px)); right: calc(max(16px, env(safe-area-inset-right, 0px)) + 76px);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); box-sizing: border-box; height: 64px; padding: 5px; gap: 0; border-radius: 999px; }
-  .tab-ind { display: block; position: absolute; z-index: 0; left: 0; top: 5px; bottom: 5px; width: var(--w, 0px); border-radius: 999px; pointer-events: none;
-    transform: translate3d(var(--x, 0px), 0, 0); background: var(--tab-sel); box-shadow: inset 0 1px 0 var(--glass-lo);
-    transition: transform .55s cubic-bezier(.3,1.35,.45,1), width .45s cubic-bezier(.3,1.2,.45,1); }
+  .tab-ind { display: block; position: absolute; z-index: 0; left: 5px; top: 5px; bottom: 5px; width: calc((100% - 10px) / 3); border-radius: 999px; pointer-events: none;
+    transform: translate3d(calc(var(--i, 0) * 100%), 0, 0); background: var(--tab-sel); box-shadow: inset 0 1px 0 var(--glass-lo);
+    transition: transform .55s cubic-bezier(.3,1.35,.45,1); }
   .tabs:not(.ready) .tab-ind { transition: none; }
   .tab { position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; border-radius: 999px;
     font-size: .68rem; font-weight: 600; color: var(--fg); background: transparent !important; box-shadow: none !important; transition: color .3s ease, transform .2s cubic-bezier(.3,1.4,.5,1); }
@@ -264,8 +264,9 @@ button, .cell { touch-action: manipulation; }
     background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 80%, transparent), color-mix(in srgb, var(--accent) 92%, transparent));
     transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
   #add[hidden] { display: none !important; }
-  /* Viewers (not signed in) have no + button: let the tab bar use the full width. */
-  body:has(#add[hidden]) .tabs { right: max(16px, env(safe-area-inset-right, 0px)); }
+  /* Viewers (not signed in) have no + button: let the tab bar use the full width. On a device that was signed in
+     last time (.can-edit), keep the + button's space from the start so the bar doesn't resize once sign-in loads. */
+  html:not(.can-edit) body:has(#add[hidden]) .tabs { right: max(16px, env(safe-area-inset-right, 0px)); }
   #add:not([hidden]) { animation: pop .45s cubic-bezier(.3,1.5,.5,1); }
   #add .add-ic { display: block; font-size: 2.1rem; font-weight: 400; line-height: 1; margin-top: -3px; }
   #add .add-tx { display: none; }
@@ -403,6 +404,7 @@ button, .cell { touch-action: manipulation; }
     <div class="top-t"><h1>Training Calendar</h1><p class="sub" id="sub">Loading your sessions…</p></div>
     <button class="addbtn" id="add" type="button" aria-label="Log session" hidden><span class="add-ic" aria-hidden="true">+</span><span class="add-tx"> Log session</span><span class="add-dot" aria-hidden="true"></span></button>
   </header>
+  <script>try { if (localStorage.getItem('cal-can-edit')) document.documentElement.classList.add('can-edit'); } catch (e) {}</script>
   <nav class="tabs" role="tablist" aria-label="Views"><span class="tab-ind" aria-hidden="true"></span>
     <button class="tab" role="tab" id="t-calendar" aria-controls="p-calendar" aria-selected="true" type="button"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect class="tf" x="7" y="13" width="3" height="3" rx=".8"/></svg><span>Calendar</span></button>
     <button class="tab" role="tab" id="t-lifts" aria-controls="p-lifts" aria-selected="false" type="button" tabindex="-1"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span>Lifts</span></button>
@@ -596,12 +598,8 @@ button, .cell { touch-action: manipulation; }
   // ---------- tabs ----------
   var TABS = ['calendar', 'lifts', 'benchmarks'];
   var tabsEl = document.querySelector('.tabs'), ind = document.querySelector('.tab-ind');
-  // Slide the selection bubble under the active tab.
-  function placeInd() {
-    var b = document.getElementById('t-' + state.tab); if (!b || !b.offsetWidth) return;
-    ind.style.setProperty('--x', b.offsetLeft + 'px'); ind.style.setProperty('--w', b.offsetWidth + 'px');
-  }
-  window.addEventListener('resize', placeInd);
+  // Slide the selection bubble under the active tab. Its size is pure CSS, so it always follows the bar's width.
+  function placeInd() { ind.style.setProperty('--i', TABS.indexOf(state.tab)); }
   function enter(el, cls, from) {
     el.classList.remove('enter', 'push', 'pop'); if (reduced()) return;
     if (from != null) el.style.setProperty('--from', from + 'px');
@@ -942,7 +940,14 @@ button, .cell { touch-action: manipulation; }
     markDraft();
   }
   function markDraft() { document.getElementById('add').classList.toggle('has-draft', J.hasDraft()); }
+  // Remember whether this device can edit, for the tab bar's width on the next launch.
+  function canEdit(on) {
+    document.documentElement.classList.toggle('can-edit', on);
+    try { if (on) localStorage.setItem('cal-can-edit', '1'); else localStorage.removeItem('cal-can-edit'); } catch (e) {}
+  }
   function onState(s) {
+    if (s === 'ready') canEdit(true);
+    if (s === 'readonly') canEdit(false);
     var add = document.getElementById('add');
     if (s === 'ready') { add.hidden = false; renderDetail(); tryResume(); return; }
     if (J.STATE_TEXT[s]) document.getElementById('sub').textContent = J.STATE_TEXT[s];
@@ -954,8 +959,7 @@ button, .cell { touch-action: manipulation; }
   document.addEventListener('touchstart', function () {}, { passive: true });
   renderMonth(); renderDetail();
   setTab((location.hash || '').slice(1), { noHash: true, noAnim: true });
-  requestAnimationFrame(function () { placeInd(); requestAnimationFrame(function () { tabsEl.classList.add('ready'); }); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeInd);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { tabsEl.classList.add('ready'); }); });
   api = J.start(onData, onState);
   // For the log form: what was last logged for an exercise, before the form's date.
   // For the log form's "Repeat a past session": recent multi-exercise sessions, one per title.
